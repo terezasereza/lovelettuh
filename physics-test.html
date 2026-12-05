@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Physics prototype - Step 1</title>
+  <link rel="stylesheet" href="core/physics-prototype.css">
+</head>
+<body>
+  <div class="proto-app">
+    <header class="proto-header">
+      <p class="proto-step">Physics prototype · Step 2</p>
+      <p class="proto-hint">Tap “Spawn message” to drop bubbles. They should pile up.</p>
+    </header>
+
+    <div class="proto-controls">
+      <button type="button" class="spawn-button" id="spawn-button">Spawn message</button>
+    </div>
+
+    <!-- The play area. Physics bodies are positioned inside this box. -->
+    <div class="play-area" id="play-area" aria-label="Physics play area">
+      <!-- Message bubbles are created by JS (core/physics-prototype.js). -->
+    </div>
+  </div>
+
+  <!-- Matter.js (local copy, no CDN) -->
+  <script src="lib/matter.min.js"></script>
+  <script type="module" src="core/physics-prototype.js"></script>
+</body>
+</html>

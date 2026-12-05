@@ -1,0 +1,115 @@
+/* Physics prototype styles (Steps 1-2).
+   Kept separate from the main app so this test doesn't affect existing screens. */
+
+:root {
+  --bg: #f6f1eb;
+  --ink: #2b2422;
+  --muted: #7a6f6a;
+  --play-area-bg: #fffaf5;
+  --play-area-border: #d8cdc2;
+  --box-bg: #ffd7e6;
+  --box-border: #d48aa8;
+  --box-text: #4a2333;
+  --button-bg: #2b2422;
+  --button-text: #fffaf5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.proto-app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.proto-header {
+  padding: 4px 2px;
+}
+
+.proto-step {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.proto-hint {
+  margin: 6px 0 0;
+  font-size: 18px;
+}
+
+.proto-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.spawn-button {
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--button-bg);
+  color: var(--button-text);
+  cursor: pointer;
+}
+
+.spawn-button:active {
+  transform: translateY(1px);
+}
+
+/* The play area is the "world" the player sees.
+   position: relative so the box can be placed with absolute positioning
+   relative to this container. overflow: hidden so we can see when things
+   leave the frame (later steps will remove them). */
+.play-area {
+  position: relative;
+  flex: 1;
+  min-height: 60dvh;
+  background: var(--play-area-bg);
+  border: 2px solid var(--play-area-border);
+  border-radius: 16px;
+  overflow: hidden;
+  /* Prevents the browser from scrolling/zooming when we add drag in Step 3. */
+  touch-action: none;
+}
+
+/* A visible message bubble. Size is set per-bubble in JS (varied widths).
+   position: absolute + left/top 0 means "start at the top-left corner";
+   we then move it with transform, which is smooth for animation. */
+.message-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  background: var(--box-bg);
+  border: 2px solid var(--box-border);
+  border-radius: 18px;
+  color: var(--box-text);
+  font-size: 18px;
+  line-height: 1.25;
+  text-align: center;
+  user-select: none;
+  /* Will be positioned by JS every frame. */
+  will-change: transform;
+  /* Hidden until the first physics frame places it, to avoid a flash at (0,0). */
+  visibility: hidden;
+}
