@@ -95,7 +95,7 @@ data-driven so adding a new man means adding data, not code.
 
 ## Current status
 - [x] App shell with tab navigation (from the earlier concept, reusable)
-- [ ] Physics prototype: falling messages, drag and flick away
+- [x] Physics prototype: falling messages, drag and flick away
 - [ ] Chat engine with multiple-choice replies
 - [ ] Intro cutscene
 - [ ] Profiles (own + others, via chat)
