@@ -96,7 +96,7 @@ data-driven so adding a new man means adding data, not code.
 ## Current status
 - [x] App shell with tab navigation (from the earlier concept, reusable)
 - [x] Physics prototype: falling messages, drag and flick away
-- [ ] Chat engine with multiple-choice replies
+- [x] Chat engine with multiple-choice replies (demo chat; old transcript chats keep the old composer for now)
 - [ ] Intro cutscene
 - [ ] Profiles (own + others, via chat)
 - [ ] Fragment system + QR routing

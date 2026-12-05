@@ -12,10 +12,13 @@ export function createChatView({
   assetBase,
   currentUserId,
   messages,
+  choices = null,
+  ended = false,
   draft,
   draftOpen,
   onBack,
   onSend,
+  onChoose = null,
   onDraftToggle,
 }) {
   const view = document.createElement("div");
@@ -74,7 +77,11 @@ export function createChatView({
     history.scrollTop = history.scrollHeight;
   }
 
-  for (const message of messages) history.append(createMessageElement(message));
+  function appendMessages(list) {
+    for (const message of list) history.append(createMessageElement(message));
+  }
+
+  appendMessages(messages);
 
   const compose = document.createElement("div");
   compose.className = "chat-compose";
@@ -82,39 +89,88 @@ export function createChatView({
   let draftPanel = null;
   if (draft) {
     draftPanel = createDraftPanel(draft, { open: draftOpen, onToggle: onDraftToggle });
+    compose.append(draftPanel.element);
   }
 
-  const form = document.createElement("form");
-  form.className = "chat-form";
+  if (Array.isArray(choices) && typeof onChoose === "function") {
+    const choicePanel = document.createElement("div");
+    choicePanel.className = "chat-choices";
+    choicePanel.setAttribute("role", "group");
+    choicePanel.setAttribute("aria-label", "Replies");
 
-  const input = document.createElement("input");
-  input.type = "text";
-  input.className = "chat-input";
-  input.placeholder = "Message";
-  input.setAttribute("aria-label", "Message");
-  input.autocomplete = "off";
+    function renderChoices(list, isEnded) {
+      choicePanel.replaceChildren();
+      choicePanel.classList.remove("is-locked");
 
-  const send = document.createElement("button");
-  send.type = "submit";
-  send.className = "chat-send";
-  send.textContent = "Send";
+      if (!list.length) {
+        const note = document.createElement("p");
+        note.className = "chat-choices-note";
+        note.textContent = isEnded ? "End of chat." : "No reply yet.";
+        choicePanel.append(note);
+        return;
+      }
 
-  form.append(input, send);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const text = input.value.trim();
-    input.value = "";
-    if (!text) return;
+      for (const choice of list) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "chat-choice";
+        button.dataset.choiceId = choice.id;
+        button.textContent = choice.text;
+        button.addEventListener("click", () => {
+          if (choicePanel.classList.contains("is-locked")) return;
+          choicePanel.classList.add("is-locked");
 
-    const message = onSend(text);
-    if (message) {
-      history.append(createMessageElement(message));
-      scrollToBottom();
+          const result = onChoose(choice.id);
+          if (!result) {
+            choicePanel.classList.remove("is-locked");
+            return;
+          }
+
+          appendMessages(result.messages || []);
+          renderChoices(result.choices || [], Boolean(result.ended));
+          scrollToBottom();
+        });
+        choicePanel.append(button);
+      }
     }
-  });
 
-  if (draftPanel) compose.append(draftPanel.element);
-  compose.append(form);
+    renderChoices(choices, ended);
+    compose.append(choicePanel);
+  } else {
+    // Legacy transcript chats keep the old composer until they are migrated
+    // to scripts. Scripted chats never show this form.
+    const form = document.createElement("form");
+    form.className = "chat-form";
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "chat-input";
+    input.placeholder = "Message";
+    input.setAttribute("aria-label", "Message");
+    input.autocomplete = "off";
+
+    const send = document.createElement("button");
+    send.type = "submit";
+    send.className = "chat-send";
+    send.textContent = "Send";
+
+    form.append(input, send);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      input.value = "";
+      if (!text) return;
+
+      const message = onSend(text);
+      if (message) {
+        history.append(createMessageElement(message));
+        scrollToBottom();
+      }
+    });
+
+    compose.append(form);
+  }
+
   view.append(header, history, compose);
 
   return {

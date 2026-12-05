@@ -1,6 +1,6 @@
 // Turns one post (plus the story's user list) into a DOM element.
-// Knows nothing about a particular story. assetBase is the story folder
-// URL, because image paths in the data are relative to that folder.
+// Knows nothing about a particular story. assetBase is prepended to image
+// paths from data/assets.js; for root-relative paths it can be empty.
 
 function urlFor(assetBase, path) {
   if (!path) return "";

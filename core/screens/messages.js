@@ -3,12 +3,20 @@
 
 import { createAvatar } from "../components/avatar.js";
 import { createOnlineDot } from "../components/online-dot.js";
+import { previewChat } from "../chat-engine.js";
 
 export function createChatList({ conversations, users, assetBase, currentUserId, state, onOpen }) {
   const list = document.createElement("div");
   list.className = "chat-list";
 
   function lastMessage(conversation) {
+    if (conversation.script) {
+      return previewChat(conversation, {
+        currentUserId,
+        savedState: state.chatProgress && state.chatProgress[conversation.id],
+      });
+    }
+
     const sent = state.sentMessages[conversation.id] || [];
     if (sent.length) return sent[sent.length - 1];
     // Date dividers are not messages, so they cannot be a chat preview.

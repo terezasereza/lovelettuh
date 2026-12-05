@@ -1,5 +1,5 @@
-// Small shared helper for the message screens. Story data stores image paths
-// relative to the story folder, so assetBase turns them into usable URLs.
+// Small shared helper for the message screens. Content data stores image paths
+// from data/assets.js, and assetBase turns them into usable URLs.
 
 function urlFor(assetBase, path) {
   if (!path) return "";

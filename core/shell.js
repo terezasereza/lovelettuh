@@ -1,11 +1,13 @@
-import { story } from "../stories/cheatcode/story.js";
+import { story } from "../data/story.js";
 import { createPost } from "./components/post.js";
+import { createChatEngine } from "./chat-engine.js";
 import { createChatList } from "./screens/messages.js";
 import { createChatView } from "./screens/chat.js";
 import { createProfileView } from "./screens/profile.js";
 import { initOnlineDots, setOnline } from "./components/online-dot.js";
 
-const storyBase = "stories/cheatcode/";
+// Image paths in data/assets.js are relative to the site root.
+const assetBase = "";
 const storageKey = `lovelettuh:story:${story.id}:state`;
 
 function cleanMessages(list) {
@@ -30,6 +32,7 @@ function loadState() {
     sentMessages: {},
     onlineOverrides: {},
     draftOpen: {},
+    chatProgress: {},
   };
   try {
     const raw = localStorage.getItem(storageKey);
@@ -78,7 +81,28 @@ function loadState() {
       }
     }
 
-    return { likedPosts, userComments, sentMessages, onlineOverrides, draftOpen };
+    const chatProgress = {};
+    if (saved.chatProgress && typeof saved.chatProgress === "object") {
+      for (const [conversationId, progress] of Object.entries(saved.chatProgress)) {
+        if (!progress || typeof progress !== "object") continue;
+        const messages = cleanMessages(progress.messages);
+        if (!messages.length) continue;
+        chatProgress[conversationId] = {
+          nodeId: typeof progress.nodeId === "string" ? progress.nodeId : null,
+          ended: Boolean(progress.ended),
+          messages,
+        };
+      }
+    }
+
+    return {
+      likedPosts,
+      userComments,
+      sentMessages,
+      onlineOverrides,
+      draftOpen,
+      chatProgress,
+    };
   } catch (error) {
     // Ignore unavailable or invalid storage.
     return empty;
@@ -95,6 +119,7 @@ function saveState() {
         sentMessages: state.sentMessages,
         onlineOverrides: state.onlineOverrides,
         draftOpen: state.draftOpen,
+        chatProgress: state.chatProgress,
       })
     );
   } catch (error) {
@@ -188,7 +213,7 @@ function syncPosts() {
 function postOptions(post) {
   return {
     users: story.users,
-    assetBase: storyBase,
+    assetBase,
     currentUserId: story.currentUserId,
     liked: state.likedPosts.includes(post.id),
     onLikeChange: changeLike,
@@ -208,7 +233,7 @@ const ownProfile = createProfileView({
   userId: story.currentUserId,
   users: story.users,
   posts: story.posts,
-  assetBase: storyBase,
+  assetBase,
   currentUserId: story.currentUserId,
   state,
   onLikeChange: changeLike,
@@ -238,7 +263,7 @@ function pushProfile(userId) {
     userId,
     users: story.users,
     posts: story.posts,
-    assetBase: storyBase,
+    assetBase,
     currentUserId: story.currentUserId,
     state,
     onLikeChange: changeLike,
@@ -315,7 +340,7 @@ function displayTime() {
 const chatList = createChatList({
   conversations: story.conversations || [],
   users: story.users,
-  assetBase: storyBase,
+  assetBase,
   currentUserId: story.currentUserId,
   state,
   onOpen: (conversationId) => openConversation(conversationId),
@@ -339,15 +364,49 @@ function openConversation(conversationId, { pushHistory = true } = {}) {
   if (activeChat) closeConversation({ updateHistory: false });
 
   const user = story.users[conversation.withUserId] || { name: "Unknown" };
+
+  // Scripted chats use the choice engine. Legacy transcript chats keep their
+  // old message list and composer until the story data is migrated.
+  let messages = allMessages(conversation);
+  let choices = null;
+  let ended = false;
+  let onChoose = null;
+
+  if (conversation.script) {
+    const engine = createChatEngine({
+      conversation,
+      currentUserId: story.currentUserId,
+      savedState: state.chatProgress[conversation.id],
+    });
+
+    if (engine) {
+      messages = engine.getMessages();
+      choices = engine.getChoices();
+      ended = engine.isEnded();
+
+      onChoose = (choiceId) => {
+        const result = engine.choose(choiceId, displayTime());
+        if (!result) return null;
+        state.chatProgress[conversation.id] = engine.getState();
+        saveState();
+        chatList.render();
+        return result;
+      };
+    }
+  }
+
   const view = createChatView({
     conversation,
     user,
-    assetBase: storyBase,
+    assetBase,
     currentUserId: story.currentUserId,
-    messages: allMessages(conversation),
+    messages,
+    choices,
+    ended,
     draft: conversation.draft,
     draftOpen: Boolean(state.draftOpen[conversation.id]),
     onBack: closeConversation,
+    onChoose,
     onDraftToggle(open) {
       state.draftOpen[conversation.id] = open;
       saveState();
