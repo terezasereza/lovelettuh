@@ -56,6 +56,7 @@ body {
   display: flex;
   gap: 10px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .spawn-button {
@@ -71,6 +72,21 @@ body {
 
 .spawn-button:active {
   transform: translateY(1px);
+}
+
+.spawn-button-secondary {
+  background: #6f5f58;
+}
+
+.proto-counter {
+  margin: 0;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.proto-counter span {
+  font-weight: 700;
+  color: var(--ink);
 }
 
 /* The play area is the "world" the player sees.
@@ -108,8 +124,15 @@ body {
   line-height: 1.25;
   text-align: center;
   user-select: none;
+  cursor: grab;
+  /* Prevent browser scrolling/zoom gestures while dragging on touch screens. */
+  touch-action: none;
   /* Will be positioned by JS every frame. */
   will-change: transform;
   /* Hidden until the first physics frame places it, to avoid a flash at (0,0). */
   visibility: hidden;
+}
+
+.message-bubble.is-dragging {
+  cursor: grabbing;
 }

@@ -9,12 +9,14 @@
 <body>
   <div class="proto-app">
     <header class="proto-header">
-      <p class="proto-step">Physics prototype · Step 2</p>
-      <p class="proto-hint">Tap “Spawn message” to drop bubbles. They should pile up.</p>
+      <p class="proto-step">Physics prototype · Step 4</p>
+      <p class="proto-hint">Drag/flick bubbles out of the frame. Cleared bubbles are removed.</p>
     </header>
 
     <div class="proto-controls">
       <button type="button" class="spawn-button" id="spawn-button">Spawn message</button>
+      <button type="button" class="spawn-button spawn-button-secondary" id="flood-button">Flood (80)</button>
+      <p class="proto-counter" aria-live="polite">Cleared: <span id="cleared-count">0</span></p>
     </div>
 
     <!-- The play area. Physics bodies are positioned inside this box. -->
