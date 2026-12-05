@@ -1,5 +1,4 @@
 import { story } from "../data/story.js";
-import { createPost } from "./components/post.js";
 import { createChatEngine } from "./chat-engine.js";
 import { createChatList } from "./screens/messages.js";
 import { createChatView } from "./screens/chat.js";
@@ -128,7 +127,7 @@ function saveState() {
 }
 
 const state = {
-  tab: "feed",
+  tab: "messages",
   storyId: story.id,
   // Which profile is on top is session-only: a reload lands back on a tab.
   profileUserId: story.currentUserId,
@@ -144,8 +143,7 @@ initOnlineDots({
 window.setOnline = setOnline;
 
 const titles = {
-  feed: "Feed",
-  messages: "Messages",
+  messages: "Chats",
   profile: "Profile",
 };
 
@@ -154,6 +152,8 @@ const tabButtons = document.querySelectorAll("[data-tab]");
 const screens = document.querySelectorAll("[data-screen]");
 
 function showTab(tabId) {
+  // Old history entries may still point at the removed feed tab.
+  if (!titles[tabId]) tabId = "messages";
   state.tab = tabId;
   titleEl.textContent = titles[tabId];
   app.classList.toggle("is-profile-active", tabId === "profile");
@@ -177,67 +177,11 @@ tabButtons.forEach((button) => {
   });
 });
 
-// Feed and profile share the same post component and the same state, so a like
-// or comment made in one place shows up in the other.
-function changeLike(postId, liked) {
-  if (liked) {
-    if (!state.likedPosts.includes(postId)) state.likedPosts.push(postId);
-  } else {
-    state.likedPosts = state.likedPosts.filter((id) => id !== postId);
-  }
-  saveState();
-  syncPosts();
-}
-
-function addComment(postId, text) {
-  const comment = {
-    id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    authorId: story.currentUserId,
-    text,
-  };
-  if (!state.userComments[postId]) state.userComments[postId] = [];
-  state.userComments[postId].push(comment);
-  saveState();
-  syncPosts();
-  return comment;
-}
-
-// Feed and profile can both show the same post. Re-read state so every copy
-// updates immediately after a like or comment.
-function syncPosts() {
-  document.querySelectorAll(".post").forEach((article) => {
-    if (typeof article.refreshPost === "function") article.refreshPost();
-  });
-}
-
-function postOptions(post) {
-  return {
-    users: story.users,
-    assetBase,
-    currentUserId: story.currentUserId,
-    liked: state.likedPosts.includes(post.id),
-    onLikeChange: changeLike,
-    playerComments: state.userComments[post.id] || [],
-    onAddComment: addComment,
-    getLiked: () => state.likedPosts.includes(post.id),
-    getComments: () => state.userComments[post.id] || [],
-  };
-}
-
-const feed = document.querySelector('[data-screen="feed"]');
-feed.replaceChildren();
-for (const post of story.posts) feed.append(createPost(post, postOptions(post)));
-
 const profileScreen = document.querySelector('[data-screen="profile"]');
 const ownProfile = createProfileView({
   userId: story.currentUserId,
   users: story.users,
-  posts: story.posts,
   assetBase,
-  currentUserId: story.currentUserId,
-  state,
-  onLikeChange: changeLike,
-  onAddComment: addComment,
   onOpenFriend: (friendId) => openProfileTo(friendId),
 });
 profileScreen.replaceChildren(ownProfile.element);
@@ -262,12 +206,7 @@ function pushProfile(userId) {
   const view = createProfileView({
     userId,
     users: story.users,
-    posts: story.posts,
     assetBase,
-    currentUserId: story.currentUserId,
-    state,
-    onLikeChange: changeLike,
-    onAddComment: addComment,
     onOpenFriend: (friendId) => openProfileTo(friendId),
     onBack: closeProfile,
   });
@@ -461,5 +400,5 @@ window.addEventListener("popstate", (event) => {
 // A reload lands on a tab (and restores an open chat, as before). It does not
 // restore the profile stack: the player starts again from My profile.
 const initialState = history.state || {};
-showTab(initialState.tab || (initialState.chatId ? "messages" : "feed"));
+showTab(initialState.tab || "messages");
 if (initialState.chatId) openConversation(initialState.chatId, { pushHistory: false });

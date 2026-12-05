@@ -1,10 +1,9 @@
 // One reusable profile screen: pass a userId and it renders that person.
 // It knows nothing about a particular story; all content comes from the
-// users/posts data and the central state passed in by the shell.
+// users data passed in by the shell.
 
 import { createAvatar } from "../components/avatar.js";
 import { createOnlineDot } from "../components/online-dot.js";
-import { createPost } from "../components/post.js";
 
 function urlFor(assetBase, path) {
   if (!path) return "";
@@ -15,12 +14,7 @@ function urlFor(assetBase, path) {
 export function createProfileView({
   userId,
   users,
-  posts = [],
   assetBase = "",
-  currentUserId,
-  state = {},
-  onLikeChange = () => {},
-  onAddComment = () => {},
   onOpenFriend = () => {},
   onBack = null,
 }) {
@@ -164,39 +158,6 @@ export function createProfileView({
       scroll.append(friends);
     }
   }
-
-  const postsSection = document.createElement("section");
-  postsSection.className = "profile-section posts-section";
-  // The story's posts are authored newest first; filtering keeps that order.
-  const ownPosts = posts.filter((post) => post && post.authorId === userId);
-  if (ownPosts.length) {
-    const title = document.createElement("h3");
-    title.className = "section-title posts-title";
-    title.textContent = "Posts";
-    postsSection.append(title);
-
-    for (const post of ownPosts) {
-      postsSection.append(
-        createPost(post, {
-          users,
-          assetBase,
-          currentUserId,
-          liked: (state.likedPosts || []).includes(post.id),
-          onLikeChange,
-          playerComments: (state.userComments || {})[post.id] || [],
-          onAddComment,
-          getLiked: () => (state.likedPosts || []).includes(post.id),
-          getComments: () => (state.userComments || {})[post.id] || [],
-        })
-      );
-    }
-  } else {
-    const empty = document.createElement("p");
-    empty.className = "profile-empty";
-    empty.textContent = "No posts yet.";
-    postsSection.append(empty);
-  }
-  scroll.append(postsSection);
 
   // Only profiles opened from a friend get their own back bar. The base
   // "My profile" view sits under the app's normal header.
