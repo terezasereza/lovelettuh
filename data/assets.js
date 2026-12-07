@@ -5,7 +5,7 @@
 export const assets = {
   // Profile pictures.
   oliviaPfp: "assets/oliviapfp.jpg",
-  ariPfp: "assets/aripfp.jpg",
+  beckyPfp: "assets/beckypfp.png",
   leoPfp: "assets/leo.svg",
   noorPfp: "assets/noor.svg",
   queerNewsPfp: "assets/longbaconstore.jpg",
