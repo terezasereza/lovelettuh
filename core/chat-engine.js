@@ -136,7 +136,22 @@ export function createChatEngine({ conversation, currentUserId = "", savedState 
     if (savedMessages.length && (validNode || savedEnded)) {
       nodeId = validNode ? savedNodeId : null;
       ended = savedEnded || !validNode;
-      messages = savedMessages;
+
+      // Old saves can contain a previous player id. A one-to-one chat only has
+      // the partner and the player, so anything else is the player's own reply.
+      // Without this, old replies render as blue "man" bubbles on the left.
+      const partnerId = conversation.withUserId;
+      messages = savedMessages.map((message) => {
+        if (
+          !currentUserId ||
+          !partnerId ||
+          message.senderId === partnerId ||
+          message.senderId === currentUserId
+        ) {
+          return message;
+        }
+        return { ...message, senderId: currentUserId };
+      });
     }
   }
 

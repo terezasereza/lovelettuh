@@ -81,7 +81,7 @@ export const conversations = [
           ],
           choices: [
             { id: "b1-a", text: "maybe, what's up?", next: "b2" },
-            { id: "b1-b", text: "I think so!", next: "b2" },
+            { id: "b1-b", text: "i think so!", next: "b2" },
           ],
         },
         b2: {
@@ -90,8 +90,8 @@ export const conversations = [
             { senderId: "becky", text: "i think you are very cute" },
           ],
           choices: [
-            { id: "b2-a", text: "aww, youre cute too!", next: "b3" },
-            { id: "b2-b", text: "yes please, I need that", next: "b3" },
+            { id: "b2-a", text: "oh, i think youre very cute as well!!;)", next: "b3" },
+            { id: "b2-b", text: "yes please, i need that", next: "b3" },
           ],
         },
         b3: {
@@ -105,7 +105,7 @@ export const conversations = [
         },
         b4: {
           messages: [
-            { senderId: "becky", text: "perfect. I'll text you the details <3" },
+            { senderId: "becky", text: "perfect. i will text you the details <3" },
           ],
         },
       },
