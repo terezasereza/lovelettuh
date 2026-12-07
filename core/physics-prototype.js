@@ -112,6 +112,20 @@ function spawnXForWidth(width, liveWidth) {
   return minX + Math.random() * (maxX - minX);
 }
 
+// Man chat-bubble PNGs (prepared graphics). Pick a size based on message length.
+const MAN_BUBBLE_VARIANTS = [
+  { name: "short", src: "assets/chat-bubbles/Chatbubble-Man-short.png", imgWidth: 283, imgHeight: 123, maxChars: 10, displayWidth: 180 },
+  { name: "long", src: "assets/chat-bubbles/Chatbubble-Man-long.png", imgWidth: 638, imgHeight: 123, maxChars: 28, displayWidth: 320 },
+  { name: "big", src: "assets/chat-bubbles/Chatbubble-man-big.png", imgWidth: 658, imgHeight: 242, maxChars: Infinity, displayWidth: 320 },
+];
+
+function pickBubbleVariant(text) {
+  for (const variant of MAN_BUBBLE_VARIANTS) {
+    if (text.length <= variant.maxChars) return variant;
+  }
+  return MAN_BUBBLE_VARIANTS[MAN_BUBBLE_VARIANTS.length - 1];
+}
+
 function spawnMessage({ spawnSpread = 140 } = {}) {
   // Simple cap: if we already have many bubbles, remove the oldest one.
   // This is just a safety cap (not a "cleared" message).
@@ -121,18 +135,31 @@ function spawnMessage({ spawnSpread = 140 } = {}) {
   }
 
   const text = randomFrom(placeholderMessages);
+  const variant = pickBubbleVariant(text);
 
-  // Create the visible element first so we can measure its real height.
+  // Scale the PNG to a display size while preserving its aspect ratio.
+  const width = variant.displayWidth;
+  const height = Math.round(width * (variant.imgHeight / variant.imgWidth));
+
+  // Create the visible element. The PNG provides the bubble shape; text sits on top.
   const el = document.createElement("div");
   el.className = "message-bubble";
-  el.textContent = text;
-
-  // Vary width by message length so the pile looks organic.
-  const width = Math.max(130, Math.min(290, 70 + text.length * 9));
   el.style.width = width + "px";
-  playArea.appendChild(el);
+  el.style.height = height + "px";
 
-  const height = el.offsetHeight || 56;
+  const img = document.createElement("img");
+  img.className = "bubble-img";
+  img.src = variant.src;
+  img.alt = "";
+  img.draggable = false;
+  el.appendChild(img);
+
+  const textEl = document.createElement("span");
+  textEl.className = "bubble-text";
+  textEl.textContent = text;
+  el.appendChild(textEl);
+
+  playArea.appendChild(el);
 
   // Spawn above the visible area at a random horizontal position.
   // Measure the play area live so the bounds always match its real size.
