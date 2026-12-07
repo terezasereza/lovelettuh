@@ -36,8 +36,8 @@
   width: var(--avatar-size);
   height: var(--avatar-size);
   flex: 0 0 auto;
-  border-radius: 50%;
-  object-fit: cover;
+  border-radius: 0;
+  object-fit: contain;
   background: #eee;
 }
 
