@@ -24,7 +24,7 @@ export const characters = {
   },
   becky: {
     name: "Becky",
-    avatar: assets.ariPfp,
+      avatar: assets.beckypfp,
     cover: assets.ariCover,
     online: false,
   },
