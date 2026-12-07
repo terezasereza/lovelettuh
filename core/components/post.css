@@ -9,7 +9,7 @@
 
   background: var(--post-bg);
   color: var(--post-text);
-  border-bottom: 8px solid #efefef;
+  border-bottom: 4px solid #1a1a1a;
 }
 
 .screen[data-screen="feed"] {

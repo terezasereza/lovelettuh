@@ -17,7 +17,7 @@
   min-height: 74px;
   padding: 10px 16px;
   border: 0;
-  border-bottom: 1px solid var(--divider, #ddd);
+  border-bottom: 2px solid var(--divider, #1a1a1a);
   background: var(--surface, #fff);
   color: inherit;
   font: inherit;

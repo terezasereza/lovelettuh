@@ -15,7 +15,7 @@
   gap: 10px;
   padding: 10px 12px;
   padding-top: calc(10px + env(safe-area-inset-top));
-  border-bottom: 1px solid var(--divider, #ddd);
+  border-bottom: 5px solid var(--divider, #1a1a1a);
   background: var(--surface, #fff);
 }
 
@@ -39,13 +39,15 @@
 }
 
 .chat-header-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    padding: 9px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 2rem;
 }
 
 .chat-header .online-dot {
@@ -62,8 +64,12 @@
   padding: 16px 12px;
   overflow-y: auto;
   list-style: none;
-  background: #f2f2f2;
+  background: #cbd6f1;
   -webkit-overflow-scrolling: touch;
+}
+
+.chat-view[data-chat-with="becky"] .chat-messages {
+  background: #ffcdcd;
 }
 
 .chat-date {
@@ -72,7 +78,7 @@
   margin: 6px 0;
   padding: 3px 10px;
   border-radius: 12px;
-  background: var(--divider, #ddd);
+  background: #ddd;
   color: var(--muted, #65676b);
   font-size: 0.7rem;
   text-align: center;
@@ -83,7 +89,7 @@
   flex-direction: column;
   align-items: flex-start;
   align-self: flex-start;
-  max-width: 80%;
+  max-width: 84%;
 }
 
 .chat-message--mine {
@@ -93,17 +99,26 @@
 
 .chat-bubble {
   margin: 0;
-  padding: 8px 12px;
-  border-radius: 16px;
-  background: var(--surface, #fff);
+  /* Padding is tuned per size/type below so text sits inside the PNG. */
+  padding: 14px 18px;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  color: #1a1a1a;
   line-height: 1.35;
   overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 
-.chat-message--mine .chat-bubble {
-  background: var(--accent, #1877f2);
-  color: #fff;
-}
+.chat-bubble--short { width: min(220px, 100%); min-height: 64px; }
+.chat-bubble--long  { width: min(300px, 100%); min-height: 68px; }
+.chat-bubble--big   { width: min(320px, 100%); min-height: 110px; }
+
+/* Tail-side padding leaves room for the bubble tail in the PNG. */
+.chat-bubble--man,
+.chat-bubble--becky { padding: 14px 18px 14px 28px; }
+.chat-bubble--user  { padding: 14px 28px 14px 18px; text-align: left; }
 
 .chat-time {
   padding: 0 4px;
@@ -129,7 +144,7 @@
   min-width: 0;
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--divider, #ddd);
+  border: 1px solid #ddd;
   border-radius: 18px;
   background: #f2f2f2;
   color: inherit;

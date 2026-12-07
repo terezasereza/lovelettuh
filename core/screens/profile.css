@@ -45,7 +45,7 @@
   gap: 10px;
   padding: 10px 12px;
   padding-top: calc(10px + env(safe-area-inset-top));
-  border-bottom: 1px solid var(--divider, #ddd);
+  border-bottom: 2px solid var(--divider, #1a1a1a);
   background: var(--surface, #fff);
 }
 
@@ -127,7 +127,7 @@
 
 .profile-section {
   padding: 16px;
-  border-top: 8px solid #efefef;
+  border-top: 4px solid #1a1a1a;
 }
 
 .section-title {

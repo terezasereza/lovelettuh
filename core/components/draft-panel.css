@@ -1,5 +1,5 @@
 .draft-panel {
-  border-top: 1px solid var(--divider, #ddd);
+  border-top: 2px solid var(--divider, #1a1a1a);
 }
 
 .draft-bar {

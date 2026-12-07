@@ -21,7 +21,7 @@ body {
   --accent: #1877f2;
   --muted: #65676b;
   --surface: #fff;
-  --divider: #ddd;
+  --divider: #1a1a1a;
 
   display: flex;
   flex-direction: column;
@@ -51,12 +51,12 @@ body {
   flex: 0 0 auto;
   padding: 16px;
   padding-top: calc(16px + env(safe-area-inset-top));
-  border-bottom: 1px solid #ddd;
+  border-bottom: 5px solid var(--divider, #1a1a1a);
 }
 
 .app-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 2rem;
   font-weight: 650;
 }
 
@@ -78,7 +78,7 @@ body {
 .tab-bar {
   flex: 0 0 auto;
   display: flex;
-  border-top: 1px solid #ddd;
+  border-top: 5px solid var(--divider, #1a1a1a);
   padding-bottom: env(safe-area-inset-bottom);
 }
 

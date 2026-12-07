@@ -23,6 +23,7 @@ export function createChatView({
 }) {
   const view = document.createElement("div");
   view.className = "chat-view";
+  view.dataset.chatWith = conversation.withUserId || "";
 
   const header = document.createElement("header");
   header.className = "chat-header";
@@ -46,6 +47,25 @@ export function createChatView({
   const history = document.createElement("ol");
   history.className = "chat-messages";
 
+  function getBubbleAsset(message) {
+    const isMine = message.senderId === currentUserId;
+    const type = isMine ? "user" : message.senderId === "becky" ? "becky" : "man";
+    const text = (message.text || "").trim();
+    const size = text.length <= 12 ? "short" : text.length <= 34 ? "long" : "big";
+    const files = {
+      "becky-short": "Chatbubble-Becky-short.png",
+      "becky-long": "Chatbubble-Becky-long.png",
+      "becky-big": "Chatbubble-Becky-big.png",
+      "man-short": "Chatbubble-Man-short.png",
+      "man-long": "Chatbubble-Man-long.png",
+      "man-big": "Chatbubble-man-big.png",
+      "user-short": "Chatbubble-User-short.png",
+      "user-long": "Chatbubble-User-long.png",
+      "user-big": "Chatbubble-User-big.png",
+    };
+    return { type, size, file: files[`${type}-${size}`] };
+  }
+
   function createMessageElement(message) {
     const item = document.createElement("li");
 
@@ -56,14 +76,17 @@ export function createChatView({
       return item;
     }
 
+    const isMine = message.senderId === currentUserId;
     item.className = "chat-message";
-    item.classList.add(
-      message.senderId === currentUserId ? "chat-message--mine" : "chat-message--theirs"
-    );
+    item.classList.add(isMine ? "chat-message--mine" : "chat-message--theirs");
 
     const bubble = document.createElement("p");
-    bubble.className = "chat-bubble";
+    const { type, size, file } = getBubbleAsset(message);
+    bubble.className = `chat-bubble chat-bubble--${type} chat-bubble--${size}`;
     bubble.textContent = message.text || "";
+    if (file) {
+      bubble.style.backgroundImage = `url("${assetBase}assets/chat-bubbles/${file}")`;
+    }
 
     const time = document.createElement("span");
     time.className = "chat-time";
