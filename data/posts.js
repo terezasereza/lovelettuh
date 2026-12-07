@@ -5,10 +5,10 @@ import { assets } from "./assets.js";
 
 export const posts = [
   {
-    id: "olivia-changed-pfp",
-    authorId: "olivia",
-    caption: "Olivia Bagley has just changed their profile image.",
-    image: assets.oliviaPfp,
+    id: "alice-changed-pfp",
+    authorId: "alice",
+    caption: "Alice has just changed her profile image.",
+    image: assets.alicePfp,
     likes: 2,
     comments: [
       { id: "c4", authorId: "becky", text: "SICKKK!!" },

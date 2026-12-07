@@ -20,6 +20,7 @@ export function createChatView({
   onSend,
   onChoose = null,
   onDraftToggle,
+  onOpenProfile = null,
 }) {
   const view = document.createElement("div");
   view.className = "chat-view";
@@ -38,11 +39,26 @@ export function createChatView({
   const avatar = createAvatar(user, assetBase);
   avatar.classList.add("chat-header-avatar");
 
+  // The profile picture is the only way into another character's profile.
+  let avatarNode = avatar;
+  if (typeof onOpenProfile === "function") {
+    const profileButton = document.createElement("button");
+    profileButton.type = "button";
+    profileButton.className = "chat-header-profile";
+    profileButton.setAttribute(
+      "aria-label",
+      `Open ${(user && user.name) || "profile"}'s profile`
+    );
+    profileButton.append(avatar);
+    profileButton.addEventListener("click", onOpenProfile);
+    avatarNode = profileButton;
+  }
+
   const name = document.createElement("p");
   name.className = "chat-header-name";
   name.textContent = (user && user.name) || "Unknown";
 
-  header.append(back, avatar, name, createOnlineDot(conversation.withUserId));
+  header.append(back, avatarNode, name, createOnlineDot(conversation.withUserId));
 
   const history = document.createElement("ol");
   history.className = "chat-messages";

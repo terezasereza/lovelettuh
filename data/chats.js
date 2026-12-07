@@ -87,10 +87,10 @@ export const conversations = [
         b2: {
           messages: [
             { senderId: "becky", text: "we should go out, just us two" },
-            { senderId: "becky", text: "I miss you" },
+            { senderId: "becky", text: "i think you are very cute" },
           ],
           choices: [
-            { id: "b2-a", text: "aww I miss you too", next: "b3" },
+            { id: "b2-a", text: "aww, youre cute too!", next: "b3" },
             { id: "b2-b", text: "yes please, I need that", next: "b3" },
           ],
         },

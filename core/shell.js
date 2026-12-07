@@ -182,7 +182,6 @@ const ownProfile = createProfileView({
   userId: story.currentUserId,
   users: story.users,
   assetBase,
-  onOpenFriend: (friendId) => openProfileTo(friendId),
 });
 profileScreen.replaceChildren(ownProfile.element);
 
@@ -192,13 +191,15 @@ let activeChat = null;
 
 // Profiles are stacked like sheets of paper. The bottom sheet is always the
 // player's own profile; each friend adds one with its own back button.
-const profileStack = [{ userId: story.currentUserId, view: ownProfile, scrollTop: 0 }];
+const profileStack = [
+  { userId: story.currentUserId, view: ownProfile, scrollTop: 0, fromChatId: null },
+];
 
 function currentProfile() {
   return profileStack[profileStack.length - 1];
 }
 
-function pushProfile(userId) {
+function pushProfile(userId, { fromChatId = null } = {}) {
   const previous = currentProfile();
   previous.scrollTop = previous.view.scroll.scrollTop;
   previous.view.element.hidden = true;
@@ -207,12 +208,11 @@ function pushProfile(userId) {
     userId,
     users: story.users,
     assetBase,
-    onOpenFriend: (friendId) => openProfileTo(friendId),
     onBack: closeProfile,
   });
 
   view.element.classList.add("is-pushed");
-  profileStack.push({ userId, view, scrollTop: 0 });
+  profileStack.push({ userId, view, scrollTop: 0, fromChatId });
   profileScreen.append(view.element);
   state.profileUserId = userId;
   app.classList.add("is-profile-open");
@@ -235,11 +235,20 @@ function popProfile() {
 
 function closeProfile() {
   if (profileStack.length <= 1) return;
+
+  const entry = currentProfile();
   popProfile();
+
+  // A profile opened from a chat closes back onto that same chat. The chat
+  // itself was never removed, so its messages and choices are still there.
+  if (entry.fromChatId && activeChat && activeChat.id === entry.fromChatId) {
+    showTab("messages");
+  }
+
   if (history.state && history.state.profileUserId) history.back();
 }
 
-function openProfileTo(userId, { pushHistory = true } = {}) {
+function openProfileTo(userId, { pushHistory = true, fromChatId = null } = {}) {
   if (!story.users[userId] || currentProfile().userId === userId) return;
 
   const index = profileStack.findIndex((entry) => entry.userId === userId);
@@ -251,8 +260,22 @@ function openProfileTo(userId, { pushHistory = true } = {}) {
 
   // Otherwise start fresh from My profile, then open this one.
   while (profileStack.length > 1) popProfile();
-  pushProfile(userId);
-  if (pushHistory) history.pushState({ profileUserId: userId, tab: "profile" }, "");
+  pushProfile(userId, { fromChatId });
+  if (pushHistory) {
+    history.pushState(
+      {
+        profileUserId: userId,
+        chatId: fromChatId,
+        tab: fromChatId ? "messages" : "profile",
+      },
+      ""
+    );
+  }
+}
+
+function openChatProfile(userId) {
+  if (!activeChat) return;
+  openProfileTo(userId, { fromChatId: activeChat.id });
 }
 
 function closeAllProfiles() {
@@ -346,6 +369,7 @@ function openConversation(conversationId, { pushHistory = true } = {}) {
     draftOpen: Boolean(state.draftOpen[conversation.id]),
     onBack: closeConversation,
     onChoose,
+    onOpenProfile: () => openChatProfile(conversation.withUserId),
     onDraftToggle(open) {
       state.draftOpen[conversation.id] = open;
       saveState();
@@ -381,20 +405,26 @@ function openConversation(conversationId, { pushHistory = true } = {}) {
 window.addEventListener("popstate", (event) => {
   const target = event.state || {};
 
+  // Always rebuild from a clean stack. A profile opened from a chat sits on
+  // top of that chat, so the chat must exist again before the profile.
+  closeAllProfiles();
+
   if (target.chatId) {
-    showTab(target.tab || "messages");
+    showTab("messages");
     openConversation(target.chatId, { pushHistory: false });
+  } else if (activeChat) {
+    closeConversation({ updateHistory: false });
+  }
+
+  if (target.profileUserId) {
+    openProfileTo(target.profileUserId, {
+      pushHistory: false,
+      fromChatId: target.chatId || null,
+    });
     return;
   }
 
-  if (activeChat) closeConversation({ updateHistory: false });
-
-  if (target.profileUserId) {
-    showTab(target.tab || "profile");
-    openProfileTo(target.profileUserId, { pushHistory: false });
-  } else {
-    closeAllProfiles();
-  }
+  showTab(target.tab || "messages");
 });
 
 // A reload lands on a tab (and restores an open chat, as before). It does not

@@ -7,7 +7,7 @@ import { conversations } from "./chats.js";
 
 export const story = {
   id: "cheatcode",
-  currentUserId: "olivia",
+  currentUserId: "alice",
   users: characters,
   posts,
   conversations,

@@ -1,21 +1,52 @@
 // One reusable profile screen: pass a userId and it renders that person.
-// It knows nothing about a particular story; all content comes from the
-// users data passed in by the shell.
+// All content comes from the characters data; this file only builds the layout.
 
-import { createAvatar } from "../components/avatar.js";
-import { createOnlineDot } from "../components/online-dot.js";
+import { createPhotoCarousel } from "../components/photo-carousel.js";
 
-function urlFor(assetBase, path) {
-  if (!path) return "";
-  if (/^(?:[a-z]+:|\/)/i.test(path)) return path;
-  return assetBase + path;
+// Data fields are optional, so treat blank strings as missing everywhere.
+function text(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function displayName(user) {
+  const name = text(user.name) || "Unknown";
+  const age = Number(user.age);
+  const hasAge =
+    user.age !== "" &&
+    user.age !== null &&
+    user.age !== undefined &&
+    Number.isFinite(age);
+
+  return hasAge ? `${name}, ${age}` : name;
+}
+
+function occupationLabel(occupation) {
+  if (!occupation || typeof occupation !== "object") return "";
+
+  const value = text(occupation.text);
+  if (!value) return "";
+
+  if (occupation.type === "study") return `Studies ${value}`;
+  if (occupation.type === "work") return `Works as ${value}`;
+  return value;
+}
+
+function distanceLabel(miles) {
+  const value = Number(miles);
+  if (miles === "" || miles === null || miles === undefined || !Number.isFinite(value) || value < 0) {
+    return "";
+  }
+  if (value < 1) return "Less than a mile away";
+
+  const rounded = Math.round(value * 10) / 10;
+  const amount = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  return rounded === 1 ? "1 mile away" : `${amount} miles away`;
 }
 
 export function createProfileView({
   userId,
   users,
   assetBase = "",
-  onOpenFriend = () => {},
   onBack = null,
 }) {
   const user = users[userId] || { name: "Unknown" };
@@ -27,140 +58,67 @@ export function createProfileView({
   const scroll = document.createElement("div");
   scroll.className = "profile-scroll";
 
-  // The banner is a gradient; the image sits on top when it exists and loads.
-  // A missing or broken cover simply leaves the gradient visible.
-  const cover = document.createElement("div");
-  cover.className = "profile-cover";
-  if (user.cover) {
-    const coverImage = document.createElement("img");
-    coverImage.className = "profile-cover-image";
-    coverImage.alt = "";
-    coverImage.addEventListener("error", () => coverImage.remove(), { once: true });
-    coverImage.src = urlFor(assetBase, user.cover);
-    cover.append(coverImage);
-  }
+  scroll.append(
+    createPhotoCarousel({
+      name: text(user.name),
+      photos: user.photos,
+      assetBase,
+    })
+  );
 
-  const header = document.createElement("div");
-  header.className = "profile-header";
-
-  const avatar = createAvatar(user, assetBase);
-  avatar.classList.add("profile-avatar");
-
-  const identity = document.createElement("div");
-  identity.className = "profile-identity";
-
-  const nameRow = document.createElement("div");
-  nameRow.className = "profile-name-row";
+  const info = document.createElement("section");
+  info.className = "profile-info";
 
   const name = document.createElement("h2");
   name.className = "profile-name";
-  name.textContent = user.name || "Unknown";
+  name.textContent = displayName(user);
+  info.append(name);
 
-  nameRow.append(name, createOnlineDot(userId));
-  identity.append(nameRow);
+  const facts = [];
+  if (text(user.sex)) facts.push(text(user.sex));
 
-  if (user.bio) {
-    const bio = document.createElement("p");
-    bio.className = "profile-bio";
-    bio.textContent = user.bio;
-    identity.append(bio);
-  }
+  const occupation = occupationLabel(user.occupation);
+  if (occupation) facts.push(occupation);
 
-  header.append(avatar, identity);
-  scroll.append(cover, header);
+  if (text(user.location)) facts.push(text(user.location));
 
-  const aboutLabels = {
-    livesIn: "Lives in",
-    from: "From",
-    works: "Works",
-    studied: "Studied",
-    relationship: "Relationship",
-  };
+  const distance = distanceLabel(user.distanceMiles);
+  if (distance) facts.push(distance);
 
-  function aboutLabel(field) {
-    if (aboutLabels[field]) return aboutLabels[field];
-    // Unknown fields still get a readable label, so adding one to story data
-    // needs no change here.
-    const spaced = field.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
-    return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-  }
+  if (facts.length) {
+    const list = document.createElement("ul");
+    list.className = "profile-facts";
 
-  if (user.about && typeof user.about === "object") {
-    const fields = Object.entries(user.about).filter(
-      ([, value]) => value !== undefined && value !== null && value !== ""
-    );
-    if (fields.length) {
-      const about = document.createElement("section");
-      about.className = "profile-section about-section";
-
-      const title = document.createElement("h3");
-      title.className = "section-title";
-      title.textContent = "About";
-
-      const list = document.createElement("dl");
-      list.className = "about-list";
-      for (const [field, value] of fields) {
-        const row = document.createElement("div");
-        row.className = "about-row";
-
-        const label = document.createElement("dt");
-        label.textContent = aboutLabel(field);
-
-        const text = document.createElement("dd");
-        text.textContent = String(value);
-
-        row.append(label, text);
-        list.append(row);
-      }
-
-      about.append(title, list);
-      scroll.append(about);
+    for (const fact of facts) {
+      const item = document.createElement("li");
+      item.textContent = fact;
+      list.append(item);
     }
+
+    info.append(list);
   }
 
-  if (Array.isArray(user.friends)) {
-    // Ids are looked up in users, so a name or picture change updates every
-    // profile. Unknown ids and the user themselves are ignored.
-    const friendIds = [...new Set(user.friends)].filter(
-      (id) => id && id !== userId && users[id]
-    );
-    if (friendIds.length) {
-      const friends = document.createElement("section");
-      friends.className = "profile-section friends-section";
+  scroll.append(info);
 
-      const title = document.createElement("h3");
-      title.className = "section-title";
-      title.textContent = `Friends · ${friendIds.length}`;
+  // Only render an About block when the character actually has text.
+  const aboutText = text(user.about);
+  if (aboutText) {
+    const about = document.createElement("section");
+    about.className = "profile-about";
 
-      const grid = document.createElement("div");
-      grid.className = "friends-grid";
-      for (const id of friendIds) {
-        const friend = users[id];
+    const title = document.createElement("h3");
+    title.className = "profile-about-title";
+    title.textContent = "About me";
 
-        const item = document.createElement("button");
-        item.type = "button";
-        item.className = "friend-item";
-        item.dataset.friendId = id;
-        item.addEventListener("click", () => onOpenFriend(id));
+    const body = document.createElement("p");
+    body.className = "profile-about-text";
+    body.textContent = aboutText;
 
-        const avatar = createAvatar(friend, assetBase);
-        avatar.classList.add("friend-avatar");
-
-        const label = document.createElement("span");
-        label.className = "friend-name";
-        label.textContent = friend.name;
-
-        item.append(avatar, label);
-        grid.append(item);
-      }
-
-      friends.append(title, grid);
-      scroll.append(friends);
-    }
+    about.append(title, body);
+    scroll.append(about);
   }
 
-  // Only profiles opened from a friend get their own back bar. The base
-  // "My profile" view sits under the app's normal header.
+  // Profiles opened on top of another one get their own back bar.
   if (onBack) {
     const nav = document.createElement("header");
     nav.className = "profile-nav";
@@ -174,7 +132,7 @@ export function createProfileView({
 
     const navName = document.createElement("span");
     navName.className = "profile-nav-name";
-    navName.textContent = user.name || "Unknown";
+    navName.textContent = text(user.name) || "Unknown";
 
     nav.append(back, navName);
     view.append(nav);
