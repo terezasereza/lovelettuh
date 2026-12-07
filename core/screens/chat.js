@@ -3,7 +3,6 @@
 // knowledge.
 
 import { createAvatar } from "../components/avatar.js";
-import { createOnlineDot } from "../components/online-dot.js";
 import { createDraftPanel } from "../components/draft-panel.js";
 
 export function createChatView({
@@ -58,7 +57,7 @@ export function createChatView({
   name.className = "chat-header-name";
   name.textContent = (user && user.name) || "Unknown";
 
-  header.append(back, avatarNode, name, createOnlineDot(conversation.withUserId));
+  header.append(back, avatarNode, name);
 
   const history = document.createElement("ol");
   history.className = "chat-messages";

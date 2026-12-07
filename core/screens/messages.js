@@ -2,7 +2,6 @@
 // (including ones the player sent) shown as a preview.
 
 import { createAvatar } from "../components/avatar.js";
-import { createOnlineDot } from "../components/online-dot.js";
 import { previewChat } from "../chat-engine.js";
 
 export function createChatList({ conversations, users, assetBase, currentUserId, state, onOpen }) {
@@ -63,7 +62,7 @@ export function createChatList({ conversations, users, assetBase, currentUserId,
       previewEl.textContent = preview(conversation);
 
       info.append(top, previewEl);
-      row.append(avatar, info, createOnlineDot(conversation.withUserId));
+      row.append(avatar, info);
       row.addEventListener("click", () => onOpen(conversation.id));
       list.append(row);
     }

@@ -16,7 +16,6 @@ export const characters = {
     about:
       "man i just love bacon",
     avatar: assets.alicePfp,
-    online: true,
     photos: assets.alicePhotos,
   },
 
@@ -29,7 +28,6 @@ export const characters = {
     about: "i am a man",
     distanceMiles: 2.4,
     occupation: { type: "work", text: "Bartender" },
-    online: true,
       photos: assets.tomPhotos,
       avatar: assets.tomPfp,
   },
@@ -43,7 +41,6 @@ export const characters = {
     distanceMiles: 3.2,
     about: "bacon bacon baconnnn",
     avatar: assets.beckyPfp,
-    online: false,
     photos: assets.beckyPhotos,
   },
 
@@ -57,7 +54,6 @@ export const characters = {
     occupation: { type: "work", text: "Graphic Designer" },
     about: "blabla",
     avatar: assets.leoPfp,
-    online: false,
     photos: assets.leoPhotos,
   },
 };

@@ -3,7 +3,6 @@ import { createChatEngine } from "./chat-engine.js";
 import { createChatList } from "./screens/messages.js";
 import { createChatView } from "./screens/chat.js";
 import { createProfileView } from "./screens/profile.js";
-import { initOnlineDots, setOnline } from "./components/online-dot.js";
 
 // Image paths in data/assets.js are relative to the site root.
 const assetBase = "";
@@ -29,7 +28,6 @@ function loadState() {
     likedPosts: [],
     userComments: {},
     sentMessages: {},
-    onlineOverrides: {},
     draftOpen: {},
     chatProgress: {},
   };
@@ -66,13 +64,6 @@ function loadState() {
       }
     }
 
-    const onlineOverrides = {};
-    if (saved.onlineOverrides && typeof saved.onlineOverrides === "object") {
-      for (const [userId, online] of Object.entries(saved.onlineOverrides)) {
-        if (typeof online === "boolean") onlineOverrides[userId] = online;
-      }
-    }
-
     const draftOpen = {};
     if (saved.draftOpen && typeof saved.draftOpen === "object") {
       for (const [conversationId, open] of Object.entries(saved.draftOpen)) {
@@ -98,7 +89,6 @@ function loadState() {
       likedPosts,
       userComments,
       sentMessages,
-      onlineOverrides,
       draftOpen,
       chatProgress,
     };
@@ -116,7 +106,6 @@ function saveState() {
         likedPosts: state.likedPosts,
         userComments: state.userComments,
         sentMessages: state.sentMessages,
-        onlineOverrides: state.onlineOverrides,
         draftOpen: state.draftOpen,
         chatProgress: state.chatProgress,
       })
@@ -133,14 +122,6 @@ const state = {
   profileUserId: story.currentUserId,
   ...loadState(),
 };
-
-initOnlineDots({
-  users: story.users,
-  overrides: state.onlineOverrides,
-  onChange: saveState,
-});
-// Story code can use this later; useful for testing from the console.
-window.setOnline = setOnline;
 
 const titles = {
   messages: "Chats",
