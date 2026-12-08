@@ -1,13 +1,9 @@
-// All image paths used by the story live here. Characters and posts reference
-// keys from this file, so swapping a graphic later means changing one line,
-// not screen code. Paths are relative to the site root (index.html).
-
 export const assets = {
   // Profile pictures.
   alicePfp: "assets/oliviapfp.jpg",
   oliviaPfp: "assets/oliviapfp.jpg",
   beckyPfp: "assets/beckypfp.png",
-    leoPfp: "assets/leo.svg",
+  leoPfp: "assets/leo.svg",
   tomPfp: "assets/manpfp.png",
   noorPfp: "assets/noor.svg",
   queerNewsPfp: "assets/longbaconstore.jpg",
@@ -44,4 +40,13 @@ export const assets = {
   kikichiConcert: "assets/kikichi-concert.jpg",
   tylerGay: "assets/tylergay.jpg",
   readReceipt: "assets/read-receipt.svg",
+
+  // Chat bubble graphics (physics/flood). Swappable per size.
+  chatBubbles: {
+    man: [
+      { name: "short", src: "assets/chat-bubbles/Chatbubble-Man-short.png", imgWidth: 283, imgHeight: 123, maxChars: 10, displayWidth: 180 },
+      { name: "long", src: "assets/chat-bubbles/Chatbubble-Man-long.png", imgWidth: 638, imgHeight: 123, maxChars: 28, displayWidth: 320 },
+      { name: "big", src: "assets/chat-bubbles/Chatbubble-man-big.png", imgWidth: 658, imgHeight: 242, maxChars: Infinity, displayWidth: 320 },
+    ],
+  },
 };

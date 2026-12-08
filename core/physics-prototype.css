@@ -156,3 +156,15 @@ body {
   overflow-wrap: anywhere;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
 }
+.message-bubble.is-special .bubble-img {
+  filter: hue-rotate(300deg) saturate(0.6) brightness(1.05);
+}
+
+.message-bubble.has-tint .bubble-img {
+  filter: hue-rotate(300deg) saturate(0.7) brightness(1.1);
+}
+
+.message-bubble.is-plain {
+  background: #7a7a7a;
+  border-radius: 18px;
+}
