@@ -71,7 +71,7 @@ export function runEvent(name, context = {}) {
           {
             text: "hey... are you there? \u{1F497}",
             senderId: "becky",
-            spawnIndex: 70, // spawns mid-flood so plenty of messages land on top and bury it
+            spawnIndex: 50, // spawns mid-flood so plenty of messages land on top and bury it
             tappable: true,
             canEscape: false, // cannot be flicked out of frame
             color: "pink",
