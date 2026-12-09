@@ -1,6 +1,8 @@
 /* Physics prototype styles (Steps 1-2).
    Kept separate from the main app so this test doesn't affect existing screens. */
 
+@import url("./flood.css");
+
 :root {
   --bg: #f6f1eb;
   --ink: #2b2422;
@@ -20,7 +22,7 @@
 
 body {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: Georgia, \"Times New Roman\", serif;
   background: var(--bg);
   color: var(--ink);
 }
@@ -89,7 +91,7 @@ body {
   color: var(--ink);
 }
 
-/* The play area is the "world" the player sees.
+/* The play area is the \"world\" the player sees.
    position: relative so the box can be placed with absolute positioning
    relative to this container. overflow: hidden so we can see when things
    leave the frame (later steps will remove them). */
@@ -103,68 +105,4 @@ body {
   overflow: hidden;
   /* Prevents the browser from scrolling/zooming when we add drag in Step 3. */
   touch-action: none;
-}
-
-/* A visible message bubble. Size is set per-bubble in JS (varied widths).
-   position: absolute + left/top 0 means "start at the top-left corner";
-   we then move it with transform, which is smooth for animation.
-   The bubble shape comes from a PNG graphic; the text is overlaid on top. */
-.message-bubble {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 14px 12px;
-  background: transparent;
-  border: 0;
-  color: #ffffff;
-  font-size: 18px;
-  line-height: 1.2;
-  text-align: center;
-  user-select: none;
-  cursor: grab;
-  /* Prevent browser scrolling/zoom gestures while dragging on touch screens. */
-  touch-action: none;
-  /* Will be positioned by JS every frame. */
-  will-change: transform;
-  /* Hidden until the first physics frame places it, to avoid a flash at (0,0). */
-  visibility: hidden;
-}
-
-.message-bubble.is-dragging {
-  cursor: grabbing;
-}
-
-.bubble-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-  user-select: none;
-}
-
-.bubble-text {
-  position: relative;
-  z-index: 1;
-  display: block;
-  padding: 2px 6px 8px;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
-}
-.message-bubble.is-special .bubble-img {
-  filter: hue-rotate(300deg) saturate(0.6) brightness(1.05);
-}
-
-.message-bubble.has-tint .bubble-img {
-  filter: hue-rotate(300deg) saturate(0.7) brightness(1.1);
-}
-
-.message-bubble.is-plain {
-  background: #7a7a7a;
-  border-radius: 18px;
 }

@@ -96,3 +96,99 @@ body {
   font-weight: 700;
   box-shadow: inset 0 -3px 0 #1a1a1a;
 }
+
+/* Scene overlay (intro / scripted scenes). */
+.scene-layer[hidden] { display: none !important; }
+.scene-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: #f6f1eb;
+  color: #2b2422;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.scene {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  min-height: 100dvh;
+}
+
+.scene-card {
+  width: min(100%, 420px);
+  background: #fffaf5;
+  border: 2px solid #d8cdc2;
+  border-radius: 16px;
+  padding: 24px 20px;
+}
+
+.scene-eyebrow {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7a6f6a;
+}
+
+.scene-heading {
+  margin: 0 0 16px;
+  font-size: 36px;
+  line-height: 1.1;
+}
+
+.scene-text {
+  margin: 0 0 14px;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.scene-button {
+  margin-top: 10px;
+  font: inherit;
+  font-size: 18px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #2b2422;
+  color: #fffaf5;
+  cursor: pointer;
+}
+
+.scene-button:active {
+  transform: translateY(1px);
+}
+/* Flood overlay: sits above the app and scenes. Constrained to the same
+   mobile-app frame so bubbles don't fall across the whole desktop page. */
+.flood-layer[hidden] { display: none !important; }
+.flood-layer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  z-index: 60;
+  background: transparent;
+  touch-action: none;
+  overflow: hidden;
+  transition: opacity 180ms ease;
+}
+.flood-layer.is-leaving {
+  opacity: 0;
+}
+
+.flood-play-area {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+

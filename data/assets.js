@@ -48,5 +48,10 @@ export const assets = {
       { name: "long", src: "assets/chat-bubbles/Chatbubble-Man-long.png", imgWidth: 638, imgHeight: 123, maxChars: 28, displayWidth: 320 },
       { name: "big", src: "assets/chat-bubbles/Chatbubble-man-big.png", imgWidth: 658, imgHeight: 242, maxChars: Infinity, displayWidth: 320 },
     ],
+    becky: [
+      { name: "short", src: "assets/chat-bubbles/Chatbubble-Becky-short.png", imgWidth: 283, imgHeight: 123, maxChars: 10, displayWidth: 180 },
+      { name: "long", src: "assets/chat-bubbles/Chatbubble-Becky-long.png", imgWidth: 638, imgHeight: 123, maxChars: 28, displayWidth: 320 },
+      { name: "big", src: "assets/chat-bubbles/Chatbubble-Becky-big.png", imgWidth: 658, imgHeight: 242, maxChars: Infinity, displayWidth: 320 },
+    ],
   },
 };

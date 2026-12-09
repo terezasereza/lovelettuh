@@ -1,7 +1,3 @@
-// Reusable physics "flood" of chat bubbles (Matter.js).
-// The game can start it on top of any screen and stop it cleanly.
-// Matter.js is loaded globally by a <script> tag (see index.html / physics-test.html).
-
 import { assets } from "../data/assets.js";
 import { placeholderMessages } from "../data/messages.js";
 
@@ -306,48 +302,78 @@ export function startFlood(container, options = {}) {
   }
   Events.on(engine, "collisionStart", onCollisionStart);
 
+  function applyVariant(el, img, textEl, variant) {
+    const width = variant.displayWidth;
+    const height = variant.displayHeight || Math.round(width * (variant.imgHeight / variant.imgWidth));
+    el.style.width = width + "px";
+    el.style.height = height + "px";
+    if (variant.src) {
+      img.src = variant.src;
+      if (!img.isConnected) el.insertBefore(img, el.firstChild);
+      el.classList.remove("is-plain");
+    } else {
+      if (img.isConnected) img.remove();
+      el.classList.add("is-plain");
+    }
+    if (!textEl.isConnected) el.appendChild(textEl);
+    return { width, height };
+  }
+
   function spawnMessage({ spread = spawnSpread, special = null } = {}) {
     if (!running) return null;
     if (bubbles.length >= maxBubbles) {
-      const oldest = bubbles[0];
+      // Remove the oldest non-special bubble so pinned/special bubbles (e.g. the
+      // Becky message) are never lost to the cap.
+      const oldest = bubbles.find((b) => !(b.special && b.special.canEscape === false)) || bubbles[0];
       if (oldest) removeBubble(oldest, { countAsCleared: false });
     }
 
     const text = special && special.text ? special.text : randomFrom(messages);
-    const variant = pickVariant(text, bubbleVariants);
-    const width = variant.displayWidth;
-    const height = variant.displayHeight || Math.round(width * (variant.imgHeight / variant.imgWidth));
 
     const el = document.createElement("div");
     el.className = "message-bubble";
     if (special) el.classList.add("is-special");
-    el.style.width = width + "px";
-    el.style.height = height + "px";
 
-    if (variant.src) {
-      const img = document.createElement("img");
-      img.className = "bubble-img";
-      img.src = variant.src;
-      img.alt = "";
-      img.draggable = false;
-      el.appendChild(img);
-    } else {
-      // Fallback when no graphic is configured: visible plain bubble.
-      el.classList.add("is-plain");
-    }
+    const img = document.createElement("img");
+    img.className = "bubble-img";
+    img.alt = "";
+    img.draggable = false;
 
     const textEl = document.createElement("span");
     textEl.className = "bubble-text";
     textEl.textContent = text;
-    el.appendChild(textEl);
 
-    // Optional color tint for special bubbles (simple overlay via background).
+    // Optional color tint for special bubbles.
     if (special && special.color) {
       el.style.setProperty("--bubble-tint", special.color);
       el.classList.add("has-tint");
     }
 
     container.appendChild(el);
+
+    // Pick the smallest variant that fits the text (upgrade only on overflow).
+    // Use special/sender-specific bubble graphics when available (e.g. Becky's pink bubble).
+    const defaultVariants = (bubbleVariants && bubbleVariants.length) ? bubbleVariants : [];
+    const senderId = special && special.senderId ? special.senderId : null;
+    const senderVariants =
+      (special && Array.isArray(special.variants) && special.variants.length && special.variants) ||
+      (senderId && assets.chatBubbles && Array.isArray(assets.chatBubbles[senderId]) && assets.chatBubbles[senderId]) ||
+      null;
+    const variants = senderVariants || (defaultVariants.length ? defaultVariants : [pickVariant(text, [])]);
+    let chosen = variants[0];
+    let chosenSize = applyVariant(el, img, textEl, chosen);
+    for (let i = 0; i < variants.length; i += 1) {
+      chosen = variants[i];
+      chosenSize = applyVariant(el, img, textEl, chosen);
+      // A small tolerance avoids flip-flopping from subpixel rounding.
+      const overflows =
+        textEl.scrollHeight > textEl.clientHeight + 2 ||
+        textEl.scrollWidth > textEl.clientWidth + 2;
+      if (!overflows) break;
+    }
+
+    const width = chosenSize.width;
+    const height = chosenSize.height;
 
     const liveWidth = container.clientWidth || areaWidth;
     const x = spawnXForWidth(width, liveWidth);

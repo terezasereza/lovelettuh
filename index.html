@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>lovelettuh</title>
   <link rel="stylesheet" href="core/shell.css">
+  <link rel="stylesheet" href="core/flood.css">
   <link rel="stylesheet" href="core/components/avatar.css">
   <link rel="stylesheet" href="core/components/photo-carousel.css">
   <link rel="stylesheet" href="core/components/draft-panel.css">
@@ -32,6 +33,10 @@
       <button type="button" data-tab="profile">Profile</button>
     </nav>
   </div>
+  <!-- Scene overlay (intro / scripted scenes). Kept separate from tabs. -->
+  <div class="scene-layer" id="scene-layer" hidden></div>
+  <!-- Flood overlay (physics messages over the app). -->
+  <div class="flood-layer" id="flood-layer" hidden aria-label="Message flood"></div>
   <script src="lib/matter.min.js"></script>
   <script type="module" src="core/shell.js"></script>
 </body>

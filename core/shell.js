@@ -3,6 +3,7 @@ import { createChatEngine } from "./chat-engine.js";
 import { createChatList } from "./screens/messages.js";
 import { createChatView } from "./screens/chat.js";
 import { createProfileView } from "./screens/profile.js";
+import { initSceneManager, leaveScene } from "./scene-manager.js";
 
 // Image paths in data/assets.js are relative to the site root.
 const assetBase = "";
@@ -413,3 +414,21 @@ window.addEventListener("popstate", (event) => {
 const initialState = history.state || {};
 showTab(initialState.tab || "messages");
 if (initialState.chatId) openConversation(initialState.chatId, { pushHistory: false });
+
+function openConversationFromEvent(conversationId) {
+  leaveScene();
+  // Clear the intro hash so a reload doesn't replay the intro route.
+  if (location.hash === "#/intro") {
+    history.replaceState(history.state, "", location.pathname + location.search);
+  }
+  showTab("messages");
+  openConversation(conversationId, { pushHistory: true });
+}
+
+// Small hook for scripted events (flood -> open chat, etc.).
+window.lovelettuh = {
+  openConversation: openConversationFromEvent,
+};
+
+// Scene routing (e.g. #/intro). Runs after the base UI is ready.
+initSceneManager();
