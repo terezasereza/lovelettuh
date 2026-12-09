@@ -94,6 +94,8 @@ export function createChatView({
     const isMine = message.senderId === currentUserId;
     item.className = "chat-message";
     item.classList.add(isMine ? "chat-message--mine" : "chat-message--theirs");
+    if (message.id) item.dataset.messageId = message.id;
+    if (message.key) item.dataset.messageKey = message.key;
 
     const bubble = document.createElement("p");
     const { type, size, file } = getBubbleAsset(message);
@@ -117,6 +119,30 @@ export function createChatView({
 
   function appendMessages(list) {
     for (const message of list) history.append(createMessageElement(message));
+  }
+
+  function wait(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  async function appendMessagesAnimated(list) {
+    // Show the player's own message immediately, then reveal the other
+    // person's messages one by one with a short typing delay.
+    for (const message of list) {
+      const isMine = message.senderId === currentUserId;
+      if (!isMine) {
+        const typing = document.createElement("li");
+        typing.className = "chat-message chat-message--theirs chat-typing";
+        typing.innerHTML = '<p class="chat-bubble chat-bubble--man chat-bubble--short chat-typing-bubble">...</p>';
+        history.append(typing);
+        scrollToBottom();
+        await wait(700);
+        typing.remove();
+      }
+      history.append(createMessageElement(message));
+      scrollToBottom();
+      if (!isMine) await wait(250);
+    }
   }
 
   appendMessages(messages);
@@ -154,7 +180,7 @@ export function createChatView({
         button.className = "chat-choice";
         button.dataset.choiceId = choice.id;
         button.textContent = choice.text;
-        button.addEventListener("click", () => {
+        button.addEventListener("click", async () => {
           if (choicePanel.classList.contains("is-locked")) return;
           choicePanel.classList.add("is-locked");
 
@@ -164,9 +190,10 @@ export function createChatView({
             return;
           }
 
-          appendMessages(result.messages || []);
+          await appendMessagesAnimated(result.messages || []);
           renderChoices(result.choices || [], Boolean(result.ended));
           scrollToBottom();
+          if (typeof result.onAfterShow === "function") result.onAfterShow();
         });
         choicePanel.append(button);
       }

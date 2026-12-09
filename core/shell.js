@@ -4,6 +4,7 @@ import { createChatList } from "./screens/messages.js";
 import { createChatView } from "./screens/chat.js";
 import { createProfileView } from "./screens/profile.js";
 import { initSceneManager, leaveScene } from "./scene-manager.js";
+import { runEvent } from "../data/events.js";
 
 // Image paths in data/assets.js are relative to the site root.
 const assetBase = "";
@@ -334,6 +335,12 @@ function openConversation(conversationId, { pushHistory = true } = {}) {
         state.chatProgress[conversation.id] = engine.getState();
         saveState();
         chatList.render();
+        // Fire any scripted node event after the new messages have been shown.
+        if (result.event) {
+          result.onAfterShow = () => {
+            runEvent(result.event, { conversationId, messageKey: "becky-date" });
+          };
+        }
         return result;
       };
     }
@@ -432,3 +439,5 @@ window.lovelettuh = {
 
 // Scene routing (e.g. #/intro). Runs after the base UI is ready.
 initSceneManager();
+
+

@@ -10,6 +10,7 @@
 //       n1: {
 //         messages: [{ senderId: "tom", text: "hey" }],
 //         choices: [{ id: "a", text: "hi", next: "n2" }],
+//         event: "flood2" // optional, fired when this node is shown
 //       },
 //     },
 //   }
@@ -68,6 +69,8 @@ function normalizeNodeMessages(node, nodeId, fallbackSenderId) {
             : fallbackSenderId,
         text,
         time: message && typeof message.time === "string" ? message.time : "",
+        // Optional marker used by scripted effects (e.g. shatter this message).
+        key: message && typeof message.key === "string" ? message.key : undefined,
       };
     })
     .filter(Boolean);
@@ -112,6 +115,7 @@ function cleanSavedMessages(list) {
       senderId: message.senderId,
       text: message.text,
       time: typeof message.time === "string" ? message.time : "",
+      key: typeof message.key === "string" ? message.key : undefined,
     }));
 }
 
@@ -177,6 +181,11 @@ export function createChatEngine({ conversation, currentUserId = "", savedState 
     return { nodeId, ended, messages: getMessages() };
   }
 
+  function getNodeEvent() {
+    const node = currentNode();
+    return node && typeof node.event === "string" ? node.event : null;
+  }
+
   function choose(choiceId, time = "") {
     const node = currentNode();
     if (!node) return null;
@@ -198,21 +207,23 @@ export function createChatEngine({ conversation, currentUserId = "", savedState 
       },
     ];
 
+    let event = null;
     const nextNode = choice.next ? script.nodes[choice.next] : null;
     if (nextNode) {
       nodeId = choice.next;
       added.push(...normalizeNodeMessages(nextNode, nodeId, fallbackSenderId));
       // A node without choices has nothing left for the player to pick.
       ended = normalizeChoices(nextNode, nodeId).length === 0;
+      event = typeof nextNode.event === "string" ? nextNode.event : null;
     } else {
       ended = true;
     }
 
     messages = messages.concat(added);
-    return { messages: added, choices: getChoices(), ended };
+    return { messages: added, choices: getChoices(), ended, event };
   }
 
-  return { getMessages, getChoices, getState, choose, isEnded };
+  return { getMessages, getChoices, getState, choose, isEnded, getNodeEvent };
 }
 
 // Used by the chat list before a scripted chat has been opened (and therefore

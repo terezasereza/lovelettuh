@@ -105,8 +105,15 @@ export const conversations = [
         },
         b4: {
           messages: [
-            { senderId: "becky", text: "perfect. i will text you the details <3" },
+            {
+              senderId: "becky",
+              id: "becky-date",
+              key: "becky-date",
+              text: "perfect. Saturday, 7pm, Cafe Luna <3",
+            },
           ],
+          // This node triggers Flood 2 (shatter happens in Stage 6).
+          event: "flood2",
         },
       },
     },
