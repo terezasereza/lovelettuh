@@ -1,5 +1,5 @@
 ﻿import { introScene } from "../scenes/intro.js";
-import { runEvent } from "../data/events.js";
+import { runEvent, stopActiveFlood } from "../data/events.js";
 import { introContent } from "../data/intro.js";
 
 const STORAGE_KEY = "lovelettuh:scene-state";
@@ -185,10 +185,26 @@ export function leaveScene() {
 
 // Hash routing: #/intro opens the intro scene. Other hashes are ignored here
 // (the app shell handles its own state). This keeps QR addresses working.
+function resetIntroProfile() {
+  // Replay from the start and overwrite answers, without breaking the rest of
+  // the scene state (flood/fragment progress stays intact).
+  // Stop any active flood so re-scanning intro never leaves a stuck overlay.
+  stopActiveFlood();
+  updateSceneState({
+    introDone: false,
+    scene: "intro",
+    introProfile: createDefaultIntroProfile(),
+  });
+}
+
 export function handleRoute() {
   const hash = location.hash || "";
   if (hash === "#/intro") {
-    // Default: replay intro even if done, so the QR always works (open question default).
+    // Scanning the intro QR again after intro was done: replay from the start
+    // and overwrite the answers, without breaking the rest of the state.
+    if (state.introDone) {
+      resetIntroProfile();
+    }
     goToScene("intro");
     return;
   }
@@ -196,8 +212,39 @@ export function handleRoute() {
   if (active) leaveScene();
 }
 
+function handlePopState() {
+  const hash = location.hash || "";
+  if (hash === "#/intro") {
+    // Hash is still intro (or returned to it) - let normal route handle it.
+    handleRoute();
+    return;
+  }
+  // Browser back inside the creation flow: step back a page instead of
+  // dropping out of the intro. Final screen is a point of no return.
+  if (active && active.name === "intro" && !state.introDone) {
+    const page = state.introProfile && state.introProfile.introPage;
+    const order = ["cutscene", "logo", "basics", "favorites", "pictures"];
+    const idx = order.indexOf(page);
+    if (idx > 0) {
+      updateSceneState({ introProfile: { introPage: order[idx - 1] } });
+      history.pushState(history.state, "", "#/intro");
+      goToScene("intro");
+      return;
+    }
+    if (page === "final") {
+      // Point of no return: keep the final screen.
+      history.pushState(history.state, "", "#/intro");
+      goToScene("intro");
+      return;
+    }
+    // cutscene (or unknown): allow leaving the intro route.
+  }
+  if (active) leaveScene();
+}
+
 export function initSceneManager() {
   window.addEventListener("hashchange", handleRoute);
+  window.addEventListener("popstate", handlePopState);
   handleRoute();
 }
 

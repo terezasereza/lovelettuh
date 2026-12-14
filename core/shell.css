@@ -4,6 +4,20 @@
   box-sizing: border-box;
 }
 
+/* App-wide pixel font. Declared once here so every screen, overlay and
+   component inherits it instead of re-declaring a family. */
+@font-face {
+  font-family: "CS Gracila Pixel";
+  src: url("../assets/fonts/CsGracilaPixelRegularDemo-woD42.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --font-app: "CS Gracila Pixel", "Courier New", monospace;
+}
+
 html,
 body {
   margin: 0;
@@ -13,7 +27,7 @@ body {
 body {
   background: #e8e8e8;
   color: #1a1a1a;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-app);
 }
 
 .app {
@@ -111,7 +125,7 @@ body {
   /* Match the app's neutral palette so intro feels like the same product. */
   background: #e8e8e8;
   color: #1a1a1a;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-app);
 }
 
 .scene {
@@ -129,6 +143,15 @@ body {
   border: 2px solid var(--divider, #1a1a1a);
   border-radius: 0;
   padding: 24px 20px;
+}
+
+@media (max-width: 360px) {
+  .scene-card {
+    padding: 18px 14px;
+  }
+  .scene-heading {
+    font-size: 1.7rem;
+  }
 }
 
 .scene-eyebrow {
@@ -344,7 +367,7 @@ body {
   border: 2px solid #d8cdc2;
   border-radius: 14px;
   padding: 14px 14px 12px;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-app);
   color: #2b2422;
   pointer-events: auto;
 }

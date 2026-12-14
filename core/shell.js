@@ -1,14 +1,44 @@
-import { story } from "../data/story.js";
+import { story as baseStory } from "../data/story.js";
 import { createChatEngine } from "./chat-engine.js";
 import { createChatList } from "./screens/messages.js";
 import { createChatView } from "./screens/chat.js";
 import { createProfileView } from "./screens/profile.js";
-import { initSceneManager, leaveScene } from "./scene-manager.js";
+import { initSceneManager, leaveScene, getSceneState } from "./scene-manager.js";
 import { runEvent } from "../data/events.js";
+import { introContent } from "../data/intro.js";
 
 // Image paths in data/assets.js are relative to the site root.
 const assetBase = "";
-const storageKey = `lovelettuh:story:${story.id}:state`;
+const storageKey = `lovelettuh:story:${baseStory.id}:state`;
+
+function resolveStoryFromIntro(base) {
+  const sceneState = getSceneState();
+  const profile = sceneState && sceneState.introProfile ? sceneState.introProfile : null;
+  const alice = { ...base.users.alice };
+
+  if (profile) {
+    const name = typeof profile.username === "string" ? profile.username.trim() : "";
+    const chosen = Array.isArray(profile.chosenPictures) ? profile.chosenPictures : [];
+    const hasIntroAnswers = Boolean(sceneState.introDone) || Boolean(name) || chosen.length > 0;
+
+    if (hasIntroAnswers) {
+      if (name) alice.name = name;
+      if (Number.isFinite(Number(profile.age))) alice.age = Number(profile.age);
+      // Gender is a fixed choice; keep data-driven label.
+      alice.sex = introContent.gender.display;
+      // The avatar is fixed in data (not player-chosen).
+      if (introContent.fixedAvatar) alice.avatar = introContent.fixedAvatar;
+
+      const byId = new Map(introContent.pictures.map((p) => [p.id, p.src]));
+      const photos = chosen.map((id) => byId.get(id)).filter(Boolean);
+      if (photos.length) alice.photos = photos;
+    }
+  }
+
+  return { ...base, users: { ...base.users, alice } };
+}
+
+const story = resolveStoryFromIntro(baseStory);
 
 function cleanMessages(list) {
   if (!Array.isArray(list)) return [];
@@ -141,6 +171,11 @@ function showTab(tabId) {
   titleEl.textContent = titles[tabId];
   app.classList.toggle("is-profile-active", tabId === "profile");
 
+  // Keep Alice's own profile in sync with intro/profile-creation answers.
+  if (tabId === "profile" && typeof refreshOwnProfileFromIntro === "function") {
+    refreshOwnProfileFromIntro();
+  }
+
   screens.forEach((screen) => {
     screen.hidden = screen.dataset.screen !== tabId;
   });
@@ -161,12 +196,35 @@ tabButtons.forEach((button) => {
 });
 
 const profileScreen = document.querySelector('[data-screen="profile"]');
-const ownProfile = createProfileView({
+let ownProfile = createProfileView({
   userId: story.currentUserId,
   users: story.users,
   assetBase,
 });
 profileScreen.replaceChildren(ownProfile.element);
+
+function refreshOwnProfileFromIntro() {
+  const fresh = resolveStoryFromIntro(baseStory);
+  Object.assign(story.users.alice, fresh.users.alice);
+  // Rebuild the bottom "my profile" sheet so it reflects intro answers.
+  // Only safe/simple when we're on the own profile (no other profile stacked).
+  if (profileStack.length === 1 && currentProfile().userId === story.currentUserId) {
+    const scrollTop = ownProfile.scroll.scrollTop;
+    const rebuilt = createProfileView({
+      userId: story.currentUserId,
+      users: story.users,
+      assetBase,
+    });
+    ownProfile.element.replaceWith(rebuilt.element);
+    ownProfile = rebuilt;
+    profileStack[0].view = ownProfile;
+    requestAnimationFrame(() => { ownProfile.scroll.scrollTop = scrollTop; });
+  } else {
+    // Stacked profiles: update the data; next open will show it.
+    // Also update the stored bottom view reference's user data is already
+    // reflected because it read from story.users at creation time.
+  }
+}
 
 const app = document.querySelector(".app");
 const messagesScreen = document.querySelector('[data-screen="messages"]');

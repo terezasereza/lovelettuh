@@ -486,24 +486,39 @@ function renderProfilePage({ layer, state, updateState, render }) {
   });
 }
 
-function renderFinalPlaceholder({ layer, updateState, render }) {
-  // Stage 7 builds the real final screen + flood start.
+function renderFinal({ layer, updateState, runEvent }) {
   const wrap = el("div", "scene scene-intro");
-  const card = el("div", "scene-card");
+  const card = el("div", "scene-card scene-card--logo");
+
   card.append(
     el("p", "scene-eyebrow", introContent.appName),
     el("h2", "scene-heading", "All set"),
-    el("p", "scene-text", introContent.finalText),
+    el("p", "scene-text", introContent.finalText)
   );
-  const nav = el("div", "scene-nav");
-  const backBtn = el("button", "scene-button scene-button--secondary", "Back");
-  backBtn.type = "button";
-  backBtn.addEventListener("click", () => {
-    updateState({ introProfile: { introPage: "pictures" } });
-    render();
+
+  const actions = el("div", "scene-actions");
+  const startBtn = el("button", "scene-button scene-button--primary", introContent.finalButton);
+  startBtn.type = "button";
+  startBtn.addEventListener("click", () => {
+    // Point of no return: mark intro done, then start the flood.
+    // Clear the hash so a reload doesn't re-enter the intro route, and clear
+    // scene state so reload doesn't try to restore the intro scene.
+    updateState({ introDone: true, scene: null, introProfile: { introPage: "final" } });
+    if (location.hash === "#/intro") {
+      history.replaceState(history.state, "", location.pathname + location.search);
+    }
+    // Hide the scene layer before the flood appears (flood sits above it).
+    const sceneLayer = document.getElementById("scene-layer");
+    if (sceneLayer) {
+      sceneLayer.hidden = true;
+      sceneLayer.replaceChildren();
+      delete sceneLayer.dataset.scene;
+    }
+    runEvent("flood1");
   });
-  nav.append(backBtn);
-  card.append(nav);
+
+  actions.append(startBtn);
+  card.append(actions);
   wrap.append(card);
   layer.append(wrap);
   return {};
@@ -527,7 +542,15 @@ export const introScene = {
       } else if (page === "basics" || page === "favorites" || page === "pictures") {
         currentApi = renderProfilePage({ ...context, render });
       } else if (page === "final") {
-        currentApi = renderFinalPlaceholder({ ...context, render });
+        // A reload on the final screen stays here. If intro was already finished
+        // (e.g. after pressing start, or returning to the intro route), replay
+        // from the start instead of re-running the flood flow.
+        if (context.state && context.state.introDone) {
+          context.updateState({ introProfile: { introPage: "cutscene" } });
+          currentApi = renderCutscene({ ...context, render });
+        } else {
+          currentApi = renderFinal({ ...context, render });
+        }
       } else {
         context.updateState({ introProfile: { introPage: "cutscene" } });
         currentApi = renderCutscene({ ...context, render });

@@ -30,7 +30,7 @@ function getFloodLayer() {
   return document.getElementById("flood-layer");
 }
 
-function stopActiveFlood() {
+export function stopActiveFlood() {
   if (activeFlood) {
     activeFlood.stopFlood();
     activeFlood = null;
@@ -39,6 +39,7 @@ function stopActiveFlood() {
   const layer = getFloodLayer();
   if (layer) {
     layer.hidden = true;
+    layer.classList.remove("is-leaving");
     layer.replaceChildren();
   }
 }
