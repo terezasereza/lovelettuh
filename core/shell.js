@@ -435,6 +435,14 @@ function openConversationFromEvent(conversationId) {
 // Small hook for scripted events (flood -> open chat, etc.).
 window.lovelettuh = {
   openConversation: openConversationFromEvent,
+  chatContext: {
+    getActiveChatView() {
+      return activeChat ? activeChat.view : null;
+    },
+    getActiveChatId() {
+      return activeChat ? activeChat.id : null;
+    },
+  },
 };
 
 // Scene routing (e.g. #/intro). Runs after the base UI is ready.

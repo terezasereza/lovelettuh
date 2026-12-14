@@ -192,3 +192,28 @@ body {
 }
 
 
+.flood-aftermath-banner {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 5;
+  background: rgba(255, 250, 245, 0.96);
+  border: 2px solid #d8cdc2;
+  border-radius: 14px;
+  padding: 14px 14px 12px;
+  font-family: Georgia, "Times New Roman", serif;
+  color: #2b2422;
+  pointer-events: auto;
+}
+.flood-aftermath-text {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.flood-aftermath-btn {
+  margin-top: 0;
+}
+.chat-system-note {
+  color: #7a6f6a;
+}

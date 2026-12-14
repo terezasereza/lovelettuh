@@ -238,9 +238,29 @@ export function createChatView({
 
   view.append(header, history, compose);
 
+  function setInputEnabled(enabled) {
+    const disabled = !enabled;
+    view.classList.toggle("is-input-disabled", disabled);
+    view.querySelectorAll("button, input, textarea").forEach((el) => {
+      // keep the back button usable so the player isn't trapped
+      if (el.classList.contains("chat-back")) return;
+      el.disabled = disabled;
+    });
+  }
+
+  function appendSystemMessage(text) {
+    const item = document.createElement("li");
+    item.className = "chat-date chat-system-note";
+    item.textContent = text;
+    history.append(item);
+    scrollToBottom();
+  }
+
   return {
     element: view,
     scrollToBottom,
     refreshDraft: () => draftPanel && draftPanel.refresh(),
+    setInputEnabled,
+    appendSystemMessage,
   };
 }

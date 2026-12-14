@@ -216,3 +216,6 @@
   font-size: 0.85rem;
   text-align: center;
 }
+.chat-view.is-input-disabled .chat-compose {
+  opacity: 0.6;
+}

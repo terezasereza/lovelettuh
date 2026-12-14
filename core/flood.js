@@ -48,6 +48,8 @@ export function startFlood(container, options = {}) {
     onBubbleCleared = null,
     onSpecialTapped = null,
     onFull = null,
+    onCollision = null, // optional (pair, api) => void
+    onTick = null, // optional () => void, called each frame after render
   } = options;
 
   // --- engine + world ---
@@ -290,6 +292,12 @@ export function startFlood(container, options = {}) {
 
   // Collision: dragged/escaping bubbles let other bubbles escape too.
   function onCollisionStart(event) {
+    // Optional collision hook (used by scripted effects like shatter-on-hit).
+    if (typeof onCollision === "function") {
+      for (const pair of event.pairs) {
+        onCollision(pair, { bubbles, world, engine, container });
+      }
+    }
     for (const pair of event.pairs) {
       const a = pair.bodyA.plugin && pair.bodyA.plugin.bubble;
       const b = pair.bodyB.plugin && pair.bodyB.plugin.bubble;
@@ -430,6 +438,7 @@ export function startFlood(container, options = {}) {
     Engine.update(engine, Math.min(delta, FRAME_DURATION * 2));
     cleanupOffscreenBubbles();
     render();
+    if (typeof onTick === "function") onTick();
     rafId = requestAnimationFrame(tick);
   }
 
@@ -532,5 +541,9 @@ export function startFlood(container, options = {}) {
     // Exposed for manual control (prototype buttons / scripted events).
     spawnMessage,
     spawnFlood,
+    // Low-level access for scripted effects (e.g. shatter pieces in same world).
+    world,
+    engine,
+    container,
   };
 }
