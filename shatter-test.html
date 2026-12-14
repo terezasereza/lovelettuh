@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shatter prototype</title>
+  <link rel="stylesheet" href="core/shatter-test.css">
+</head>
+<body>
+  <div class="proto-app">
+    <header class="proto-header">
+      <p class="proto-step">Shatter prototype</p>
+      <p class="proto-hint">"Flood + shatter" drops messages onto the target; it shatters on first collision. "Shatter now" breaks it immediately.</p>
+    </header>
+
+    <div class="proto-controls">
+      <button type="button" class="btn" id="flood-button">Flood + shatter</button>
+      <button type="button" class="btn btn-secondary" id="shatter-button">Shatter now</button>
+      <button type="button" class="btn btn-secondary" id="reset-button">Reset</button>
+    </div>
+
+    <div class="play-area" id="play-area" aria-label="Shatter play area">
+      <div class="chat-bubble-target" id="target-bubble">
+        <span class="chat-bubble-target-text">Saturday, 7pm, Café Luna</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/matter.min.js"></script>
+  <script type="module" src="core/shatter-test.js"></script>
+</body>
+</html>
