@@ -1,9 +1,6 @@
-// Tiny scene manager. Scenes are simple modules in /scenes that render into a
-// full-screen overlay. The current scene is stored in one central state object
-// and persisted so a reload doesn't break it.
-
-import { introScene } from "../scenes/intro.js";
+﻿import { introScene } from "../scenes/intro.js";
 import { runEvent } from "../data/events.js";
+import { introContent } from "../data/intro.js";
 
 const STORAGE_KEY = "lovelettuh:scene-state";
 
@@ -11,8 +8,83 @@ const scenes = {
   intro: introScene,
 };
 
+function createDefaultIntroProfile() {
+  return {
+    username: "",
+    age: introContent.age.defaultValue,
+    gender: introContent.gender.value,
+    sexuality: introContent.sexuality.value,
+    movie: null,
+    music: null,
+    ornament: "",
+    // Picture ids in the order the player chose them.
+    chosenPictures: [],
+    // Which intro/profile-creation page the player is on.
+    introPage: "cutscene",
+  };
+}
+
+function normalizeIntroProfile(saved) {
+  const defaults = createDefaultIntroProfile();
+  const source = saved && typeof saved === "object" ? saved : {};
+
+  const username =
+    typeof source.username === "string"
+      ? source.username.trim().slice(0, introContent.name.maxLength)
+      : defaults.username;
+
+  const ageRaw = Number(source.age);
+  const age =
+    Number.isFinite(ageRaw) && ageRaw >= introContent.age.min && ageRaw <= introContent.age.max
+      ? Math.round(ageRaw)
+      : defaults.age;
+
+  const movieIds = new Set(introContent.movie.options.map((option) => option.id));
+  const musicIds = new Set(introContent.music.options.map((option) => option.id));
+  const pictureIds = new Set(introContent.pictures.map((picture) => picture.id));
+
+  const movie = typeof source.movie === "string" && movieIds.has(source.movie) ? source.movie : null;
+  const music = typeof source.music === "string" && musicIds.has(source.music) ? source.music : null;
+  const ornament =
+    typeof source.ornament === "string"
+      ? source.ornament.slice(0, introContent.ornament.maxLength)
+      : defaults.ornament;
+
+  const chosenPictures = Array.isArray(source.chosenPictures)
+    ? source.chosenPictures
+        .filter((id, index, list) => typeof id === "string" && pictureIds.has(id) && list.indexOf(id) === index)
+        .slice(0, introContent.picturePickCount)
+    : defaults.chosenPictures;
+
+  const allowedPages = new Set(["cutscene", "logo", "basics", "favorites", "pictures", "final"]);
+  const introPage =
+    typeof source.introPage === "string" && allowedPages.has(source.introPage)
+      ? source.introPage
+      : defaults.introPage;
+
+  return {
+    username,
+    age,
+    // Locked choices are always the fixed values from data.
+    gender: defaults.gender,
+    sexuality: defaults.sexuality,
+    movie,
+    music,
+    ornament,
+    chosenPictures,
+    introPage,
+  };
+}
+
 function loadState() {
-  const empty = { scene: null, introDone: false, flood1Done: false, flood2Done: false, shattered: false };
+  const empty = {
+    scene: null,
+    introDone: false,
+    flood1Done: false,
+    flood2Done: false,
+    shattered: false,
+    introProfile: createDefaultIntroProfile(),
+  };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return empty;
@@ -24,6 +96,7 @@ function loadState() {
       flood1Done: Boolean(saved.flood1Done),
       flood2Done: Boolean(saved.flood2Done),
       shattered: Boolean(saved.shattered),
+      introProfile: normalizeIntroProfile(saved.introProfile),
     };
   } catch (error) {
     return empty;
@@ -54,7 +127,14 @@ export function getSceneState() {
 }
 
 export function updateSceneState(patch) {
-  Object.assign(state, patch);
+  // Deep-merge introProfile so callers can update one answer at a time.
+  if (patch && patch.introProfile && typeof patch.introProfile === "object") {
+    state.introProfile = normalizeIntroProfile({ ...state.introProfile, ...patch.introProfile });
+    const { introProfile, ...rest } = patch;
+    Object.assign(state, rest);
+  } else {
+    Object.assign(state, patch);
+  }
   saveState();
 }
 
@@ -120,3 +200,4 @@ export function initSceneManager() {
   window.addEventListener("hashchange", handleRoute);
   handleRoute();
 }
+

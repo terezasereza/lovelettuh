@@ -1,4 +1,4 @@
-*,
+﻿*,
 *::before,
 *::after {
   box-sizing: border-box;
@@ -106,9 +106,12 @@ body {
   display: flex;
   align-items: stretch;
   justify-content: center;
-  background: #f6f1eb;
-  color: #2b2422;
-  font-family: Georgia, "Times New Roman", serif;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  /* Match the app's neutral palette so intro feels like the same product. */
+  background: #e8e8e8;
+  color: #1a1a1a;
+  font-family: system-ui, sans-serif;
 }
 
 .scene {
@@ -122,46 +125,185 @@ body {
 
 .scene-card {
   width: min(100%, 420px);
-  background: #fffaf5;
-  border: 2px solid #d8cdc2;
-  border-radius: 16px;
+  background: var(--surface, #fff);
+  border: 2px solid var(--divider, #1a1a1a);
+  border-radius: 0;
   padding: 24px 20px;
 }
 
 .scene-eyebrow {
   margin: 0 0 8px;
-  font-size: 13px;
-  letter-spacing: 0.06em;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #7a6f6a;
+  color: var(--muted, #65676b);
 }
 
 .scene-heading {
   margin: 0 0 16px;
-  font-size: 36px;
-  line-height: 1.1;
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 650;
 }
 
 .scene-text {
   margin: 0 0 14px;
-  font-size: 18px;
-  line-height: 1.45;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.scene-text[hidden] {
+  display: none !important;
+}
+
+.scene-text-sequence {
+  min-height: 8.5em; /* keeps layout stable as lines reveal */
+}
+
+.scene-actions {
+  margin-top: 16px;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.scene-hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted, #65676b);
+}
+
+.scene-hint[hidden] {
+  display: none !important;
 }
 
 .scene-button {
-  margin-top: 10px;
+  min-height: 48px;
+  min-width: 140px;
+  margin-top: 0;
   font: inherit;
-  font-size: 18px;
+  font-size: 1rem;
+  font-weight: 700;
   padding: 12px 20px;
-  border: 0;
-  border-radius: 999px;
-  background: #2b2422;
-  color: #fffaf5;
+  border: 2px solid var(--divider, #1a1a1a);
+  border-radius: 0;
+  background: var(--surface, #fff);
+  color: #1a1a1a;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scene-button[hidden] {
+  display: none !important;
 }
 
 .scene-button:active {
   transform: translateY(1px);
+}
+
+.scene-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.scene-button:disabled:active {
+  transform: none;
+}
+
+.scene-button--primary {
+  background: var(--accent, #1877f2);
+  border-color: var(--accent, #1877f2);
+  color: #fff;
+}
+
+.scene-button--secondary {
+  background: var(--surface, #fff);
+  color: #1a1a1a;
+}
+
+/* Logo / welcome screen */
+.scene-card--logo {
+  text-align: left;
+}
+
+.scene-heading--logo {
+  font-size: 2.2rem;
+  margin-bottom: 10px;
+}
+
+.scene-tagline {
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+}
+
+/* Profile-creation page shell */
+.scene-profile {
+  align-items: flex-start;
+}
+
+.scene-card--profile {
+  margin: auto 0;
+}
+
+.scene-progress {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.scene-progress-dot {
+  flex: 1 1 0;
+  height: 6px;
+  border: 1px solid var(--divider, #1a1a1a);
+  background: #d9d9d9;
+}
+
+.scene-progress-dot.is-done,
+.scene-progress-dot.is-current {
+  background: var(--accent, #1877f2);
+  border-color: var(--accent, #1877f2);
+}
+
+.scene-step-label {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  color: var(--muted, #65676b);
+  font-weight: 650;
+}
+
+.scene-heading--page {
+  margin-bottom: 6px;
+}
+
+.scene-subtitle {
+  margin-bottom: 18px;
+  color: var(--muted, #65676b);
+}
+
+.scene-page-content {
+  min-height: 180px;
+  margin-bottom: 8px;
+}
+
+.scene-placeholder-note {
+  color: var(--muted, #65676b);
+}
+
+.scene-nav {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 2px solid var(--divider, #1a1a1a);
+}
+
+.scene-nav .scene-button {
+  flex: 1 1 0;
+  min-width: 0;
 }
 /* Flood overlay: sits above the app and scenes. Constrained to the same
    mobile-app frame so bubbles don't fall across the whole desktop page. */
@@ -216,4 +358,206 @@ body {
 }
 .chat-system-note {
   color: #7a6f6a;
+}
+
+
+
+
+/* Form fields (profile creation) */
+.scene-field {
+  margin-bottom: 16px;
+}
+
+.scene-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.scene-input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 2px solid var(--divider, #1a1a1a);
+  border-radius: 0;
+  background: var(--surface, #fff);
+  color: #1a1a1a;
+  font: inherit;
+  /* 16px prevents iOS Safari auto-zoom on focus. */
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.scene-input::placeholder {
+  color: #767676;
+}
+
+.scene-input:focus {
+  outline: 3px solid var(--accent, #1877f2);
+  outline-offset: 1px;
+}
+
+.scene-input.is-locked:disabled {
+  background: #f0f0f0;
+  color: #555;
+  cursor: default;
+  opacity: 1;
+  -webkit-text-fill-color: #555;
+}
+
+.scene-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, #1a1a1a 50%),
+    linear-gradient(135deg, #1a1a1a 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+}
+
+.scene-field-help {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted, #65676b);
+  line-height: 1.35;
+}
+
+
+/* Choice buttons (single-select groups) */
+.scene-choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.scene-choice {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 2px solid var(--divider, #1a1a1a);
+  border-radius: 0;
+  background: var(--surface, #fff);
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scene-choice.is-selected {
+  background: #e7f0ff;
+  border-color: var(--accent, #1877f2);
+  color: #104a96;
+  box-shadow: inset 0 0 0 1px var(--accent, #1877f2);
+}
+
+.scene-choice:focus-visible {
+  outline: 3px solid var(--accent, #1877f2);
+  outline-offset: 1px;
+}
+
+.scene-choice:active {
+  transform: translateY(1px);
+}
+
+/* Picture picker (profile creation) */
+.scene-pictures-status {
+  margin: 0 0 12px;
+}
+
+.scene-picture-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 360px) {
+  .scene-picture-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.scene-picture {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid var(--divider, #1a1a1a);
+  background: #d9d9d9;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scene-picture:focus-visible {
+  outline: 3px solid var(--accent, #1877f2);
+  outline-offset: 1px;
+}
+
+.scene-picture.is-selected {
+  border-color: var(--accent, #1877f2);
+  box-shadow: 0 0 0 2px var(--accent, #1877f2);
+}
+
+.scene-picture.is-disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.scene-picture-frame {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #cfcfcf;
+}
+
+.scene-picture-frame.is-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scene-picture-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scene-picture-img[hidden] {
+  display: none !important;
+}
+
+.scene-picture-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 2px solid #fff;
+  border-radius: 14px;
+  background: var(--accent, #1877f2);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+}
+
+.scene-picture-badge[hidden] {
+  display: none !important;
+}
+
+.scene-picture-fallback {
+  padding: 8px;
+  color: #555;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-align: center;
 }
