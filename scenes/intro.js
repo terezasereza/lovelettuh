@@ -104,18 +104,8 @@ function renderProfileShell(layer, config) {
   const wrap = el("div", "scene scene-profile");
   const card = el("div", "scene-card scene-card--profile");
 
-  const progress = el("div", "scene-progress");
-  progress.setAttribute("aria-label", `Page ${config.stepIndex + 1} of ${config.stepTotal}`);
-  for (let i = 0; i < config.stepTotal; i += 1) {
-    const dot = el("span", "scene-progress-dot");
-    if (i === config.stepIndex) dot.classList.add("is-current");
-    if (i < config.stepIndex) dot.classList.add("is-done");
-    progress.append(dot);
-  }
-  const stepLabel = el("p", "scene-step-label", `Page ${config.stepIndex + 1} of ${config.stepTotal}`);
-
   const heading = el("h2", "scene-heading scene-heading--page", config.title);
-  card.append(progress, stepLabel, heading);
+  card.append(heading);
   if (config.subtitle) card.append(el("p", "scene-text scene-subtitle", config.subtitle));
 
   const content = el("div", "scene-page-content");
@@ -156,8 +146,8 @@ const PAGE_TITLES = {
 };
 const PAGE_SUBTITLES = {
   basics: "Tell us a bit about you.",
-  favorites: "A few things you love.",
-  pictures: "Choose 2 pictures for your profile.",
+  favorites: "",
+  pictures: "",
 };
 
 function isNameValid(username) {
@@ -184,8 +174,7 @@ function renderBasics(content, { state, updateState, api }) {
   nameInput.maxLength = introContent.name.maxLength;
   nameInput.autocomplete = "nickname";
   nameInput.value = profile.username || "";
-  const nameHelp = el("p", "scene-field-help", `${introContent.name.maxLength} characters max.`);
-  nameField.append(nameLabel, nameInput, nameHelp);
+  nameField.append(nameLabel, nameInput);
 
   // Age
   const ageField = el("div", "scene-field");
@@ -338,8 +327,7 @@ function renderFavorites(content, { state, updateState, api }) {
   ornamentInput.placeholder = "Your answer";
   ornamentInput.autocomplete = "off";
   ornamentInput.value = profile.ornament || "";
-  const ornamentHelp = el("p", "scene-field-help", `${introContent.ornament.maxLength} characters max.`);
-  ornamentField.append(ornamentLabel, ornamentInput, ornamentHelp);
+  ornamentField.append(ornamentLabel, ornamentInput);
 
   ornamentInput.addEventListener("input", () => {
     const ornament = ornamentInput.value.slice(0, introContent.ornament.maxLength);
@@ -355,7 +343,6 @@ function renderPictures(content, { state, updateState, api }) {
   const profile = state.introProfile;
   const pickCount = introContent.picturePickCount;
 
-  const status = el("p", "scene-field-help scene-pictures-status");
   const grid = el("div", "scene-picture-grid");
   grid.setAttribute("role", "group");
   grid.setAttribute("aria-label", "Profile pictures");
@@ -366,7 +353,6 @@ function renderPictures(content, { state, updateState, api }) {
 
   function sync() {
     const chosen = getChosen();
-    status.textContent = `Selected ${chosen.length} of ${pickCount}. Tap a picture to select or deselect it.`;
     grid.querySelectorAll(".scene-picture").forEach((btn) => {
       const id = btn.dataset.pictureId;
       const index = chosen.indexOf(id);
@@ -432,7 +418,7 @@ function renderPictures(content, { state, updateState, api }) {
     grid.append(btn);
   });
 
-  content.append(status, grid);
+  content.append(grid);
   sync();
 }
 
