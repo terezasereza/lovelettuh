@@ -66,7 +66,9 @@ export function createChatView({
     const isMine = message.senderId === currentUserId;
     const type = isMine ? "user" : message.senderId === "becky" ? "becky" : "man";
     const text = (message.text || "").trim();
-    const size = text.length <= 12 ? "short" : text.length <= 34 ? "long" : "big";
+    // Pick the smallest bubble PNG that fits comfortably. Short/long stay on
+    // one line; longer messages switch to the tall "big" PNG and wrap to 2 rows.
+    const size = text.length <= 12 ? "short" : text.length <= 26 ? "long" : "big";
     const files = {
       "becky-short": "Chatbubble-Becky-short.png",
       "becky-long": "Chatbubble-Becky-long.png",

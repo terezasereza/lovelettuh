@@ -126,7 +126,7 @@ look good falling under the weight of the flood. Built on a separate test page,
 like the first physics prototype.
 
 **Tasks**
-- Test page with a chat bubble (text like "Saturday, 7pm, Café Luna").
+- Test page with a chat bubble (text like "Saturday, 7pm, Cafe Kalff").
 - Scripted effect, not real fracture simulation: the bubble is displayed as 3
   copies of the same element, each cut with a different `clip-path` polygon so
   together they form the whole bubble. The jagged cut lines are pre-defined.

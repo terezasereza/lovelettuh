@@ -114,7 +114,7 @@ function placeTarget() {
   const el = document.createElement("div");
   el.className = "chat-bubble-target";
   el.id = "target-bubble";
-  el.innerHTML = '<span class="chat-bubble-target-text">Saturday, 7pm, Caf\u00e9 Luna</span>';
+  el.innerHTML = '<span class="chat-bubble-target-text">Saturday, 7pm, Cafe Kalff</span>';
   playArea.appendChild(el);
   return el;
 }

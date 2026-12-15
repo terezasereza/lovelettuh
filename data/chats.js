@@ -1,4 +1,4 @@
-﻿// Chat scripts and transcripts. This is authored data: the player never edits
+// Chat scripts and transcripts. This is authored data: the player never edits
 // it. Replies the player sends are kept in the central state instead.
 //
 // Scripted chats use the format described in NOTES.md:
@@ -109,7 +109,7 @@ export const conversations = [
               senderId: "becky",
               id: "becky-date",
               key: "becky-date",
-              text: "perfect. Saturday, 7pm, Cafe Luna <3",
+              text: "perfect. Saturday, 7pm, Cafe Kalff <3",
             },
           ],
           // This node triggers Flood 2 (shatter happens in Stage 6).

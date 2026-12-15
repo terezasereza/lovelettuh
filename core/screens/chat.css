@@ -111,25 +111,33 @@
 .chat-bubble {
   margin: 0;
   /* Padding is tuned per size/type below so text sits inside the PNG. */
-  padding: 14px 18px;
+  padding: 16px 22px;
   background-color: transparent;
   background-repeat: no-repeat;
   background-position: center;
   background-size: 100% 100%;
   color: #1a1a1a;
   line-height: 1.35;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
   box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: fit-content;
+  max-width: 100%;
+  white-space: normal;
 }
 
-.chat-bubble--short { width: min(220px, 100%); min-height: 64px; }
-.chat-bubble--long  { width: min(300px, 100%); min-height: 68px; }
-.chat-bubble--big   { width: min(320px, 100%); min-height: 110px; }
+.chat-bubble--short { max-width: min(180px, 100%); min-height: 64px; min-width: 96px; }
+.chat-bubble--long  { max-width: min(300px, 100%); min-height: 72px; min-width: 150px; }
+.chat-bubble--big   { max-width: min(270px, 100%); min-height: 118px; min-width: 180px; }
 
 /* Tail-side padding leaves room for the bubble tail in the PNG. */
 .chat-bubble--man,
-.chat-bubble--becky { padding: 14px 18px 14px 28px; }
-.chat-bubble--user  { padding: 14px 28px 14px 18px; text-align: left; }
+.chat-bubble--becky { padding: 18px 24px 18px 38px; }
+.chat-bubble--user  { padding: 18px 38px 18px 24px; }
 
 .chat-time {
   padding: 0 4px;
