@@ -1,10 +1,11 @@
 // Scripted shatter cutscene (see PLAN-shatter-cutscene.md).
 // Hit-stop freeze, optional single flash, blackout, held-breath pause with
-// cracks + tremble, then the message splits into 3 pieces that fly out.
-// Later stages add the text screen and the return to the chat.
+// cracks + tremble, 3 shattering pieces flying out, then white text on black
+// with typewriter reveal, tap-to-complete, Continue, and return to the chat.
 
 import { shatterCutscene } from "../data/shatter-cutscene.js";
 import { setFloodPhysicsPaused } from "./flood.js";
+import { updateSceneState } from "./scene-manager.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -65,6 +66,25 @@ function getActiveChatView() {
     : null;
 }
 
+function disableChatInput() {
+  const chatView = getActiveChatView();
+  const shouldRestore = Boolean(
+    chatView &&
+      typeof chatView.setInputEnabled === "function" &&
+      chatView.element &&
+      !chatView.element.classList.contains("is-input-disabled")
+  );
+  if (shouldRestore) chatView.setInputEnabled(false);
+  return { chatView, shouldRestore };
+}
+
+function restoreChatInput(handle) {
+  const { chatView, shouldRestore } = handle || {};
+  if (shouldRestore && chatView && typeof chatView.setInputEnabled === "function") {
+    chatView.setInputEnabled(true);
+  }
+}
+
 // Sound hook: called once, the moment the message breaks. Wiring up the real
 // sound effect later only needs to fill in this function.
 function playShatterSound() {}
@@ -109,7 +129,38 @@ function flightDistance(rect, piece) {
   return Math.max(0, justOutside) * piece.distance;
 }
 
-export function playShatterCutscene(messageElement) {
+function createTextScreen() {
+  const layer = document.createElement("div");
+  layer.className = "shatter-cutscene-text-layer";
+  layer.hidden = true;
+
+  const text = document.createElement("p");
+  text.className = "shatter-cutscene-text";
+
+  // The invisible full text reserves the final layout height from the start,
+  // so the screen never jumps while the visible copy is being typed out.
+  const ghost = document.createElement("span");
+  ghost.className = "shatter-cutscene-text-ghost";
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.textContent = shatterCutscene.text;
+
+  const typed = document.createElement("span");
+  typed.className = "shatter-cutscene-text-typed";
+  typed.textContent = "";
+
+  text.append(ghost, typed);
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "shatter-cutscene-continue is-pending";
+  button.textContent = shatterCutscene.continueLabel || "Continue";
+  button.disabled = true;
+
+  layer.append(text, button);
+  return { layer, text, typed, button };
+}
+
+export function playShatterCutscene(messageElement, options = {}) {
   if (!messageElement) {
     throw new Error("playShatterCutscene: message element is required");
   }
@@ -123,6 +174,7 @@ export function playShatterCutscene(messageElement) {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const showFlash = Boolean(shatterCutscene.flashEnabled) && !reduceMotion;
   const rect = messageElement.getBoundingClientRect();
+  const chars = Array.from(shatterCutscene.text);
 
   const overlay = document.createElement("div");
   overlay.className = "shatter-cutscene";
@@ -159,24 +211,27 @@ export function playShatterCutscene(messageElement) {
   const cracks = createCrackSvg();
   cracks.style.transitionDuration = `${timing.crackRevealMs}ms`;
 
+  const {
+    layer: textLayer,
+    typed: typedText,
+    button: continueButton,
+  } = createTextScreen();
+
   messageBox.append(clone, cracks);
   stage.append(messageBox);
-  overlay.append(black, flash, stage);
+  overlay.append(black, flash, stage, textLayer);
   document.body.append(overlay);
 
   let cancelled = false;
   const timers = new Set();
   let floodPaused = false;
-
-  // Chat input is frozen while the cutscene owns the screen.
-  const chatView = getActiveChatView();
-  const shouldRestoreInput = Boolean(
-    chatView &&
-      typeof chatView.setInputEnabled === "function" &&
-      chatView.element &&
-      !chatView.element.classList.contains("is-input-disabled")
-  );
-  if (shouldRestoreInput) chatView.setInputEnabled(false);
+  let textPhase = false;
+  let textComplete = false;
+  let continueShown = false;
+  let finishing = false;
+  let typedCount = 0;
+  let typingTimerId = null;
+  const inputHandle = disableChatInput();
 
   function schedule(ms, callback) {
     const id = setTimeout(() => {
@@ -187,25 +242,24 @@ export function playShatterCutscene(messageElement) {
     return id;
   }
 
+  function clearTimers() {
+    for (const id of timers) clearTimeout(id);
+    timers.clear();
+    typingTimerId = null;
+  }
+
   function releaseFlood() {
     if (!floodPaused) return;
     floodPaused = false;
     setFloodPhysicsPaused(false);
   }
 
-  function restoreInput() {
-    if (shouldRestoreInput && chatView && typeof chatView.setInputEnabled === "function") {
-      chatView.setInputEnabled(true);
-    }
-  }
-
   function cancel() {
     if (cancelled) return;
     cancelled = true;
-    for (const id of timers) clearTimeout(id);
-    timers.clear();
+    clearTimers();
     releaseFlood();
-    restoreInput();
+    restoreChatInput(inputHandle);
     overlay.remove();
     if (activeCutscene === controller) activeCutscene = null;
   }
@@ -217,11 +271,103 @@ export function playShatterCutscene(messageElement) {
     pieces: [],
     shattered: false,
     shatterDone: false,
+    textLayer,
+    continueButton,
+    textPhase: false,
+    textComplete: false,
+    finishing: false,
+    finished: false,
     cancel,
     // Alias for the temporary test console command.
     restore: cancel,
   };
   activeCutscene = controller;
+
+  function finishAndCleanup() {
+    if (cancelled) return;
+    cancelled = true;
+    clearTimers();
+    releaseFlood();
+    restoreChatInput(inputHandle);
+    overlay.remove();
+    if (activeCutscene === controller) activeCutscene = null;
+    controller.finished = true;
+    if (typeof options.onFinished === "function") options.onFinished(controller);
+  }
+
+  function stopTypingTimer() {
+    if (typingTimerId === null) return;
+    const id = typingTimerId;
+    typingTimerId = null;
+    timers.delete(id);
+    clearTimeout(id);
+  }
+
+  function showContinueButton() {
+    if (cancelled || finishing || continueShown) return;
+    continueShown = true;
+    continueButton.classList.remove("is-pending");
+    continueButton.disabled = false;
+  }
+
+  function finishTyping() {
+    if (textComplete || cancelled) return;
+    stopTypingTimer();
+    typedText.textContent = shatterCutscene.text;
+    typedCount = chars.length;
+    textComplete = true;
+    controller.textComplete = true;
+    schedule(timing.continueDelayMs, showContinueButton);
+  }
+
+  function typeNextChar() {
+    if (cancelled || textComplete) return;
+    typingTimerId = null;
+    typedCount += 1;
+    typedText.textContent = chars.slice(0, typedCount).join("");
+    if (typedCount >= chars.length) {
+      finishTyping();
+    } else {
+      typingTimerId = schedule(timing.typewriterCharMs, typeNextChar);
+    }
+  }
+
+  function startTextScreen() {
+    if (cancelled) return;
+    textPhase = true;
+    controller.textPhase = true;
+    overlay.removeAttribute("aria-hidden");
+    // Save at the moment the text appears: a reload from here resumes at this
+    // text screen; Continue marks the cutscene as finished.
+    updateSceneState({ shattered: true, shatterCutsceneDone: false });
+    textLayer.hidden = false;
+    typeNextChar();
+  }
+
+  function onOverlayClick(event) {
+    if (cancelled || finishing || !textPhase) return;
+    if (continueButton.contains(event.target)) return;
+    // Tapping anywhere while the text is still typing completes it instantly.
+    if (!textComplete) finishTyping();
+  }
+
+  function onContinueClick(event) {
+    event.stopPropagation();
+    if (cancelled || finishing) return;
+    finishing = true;
+    controller.finishing = true;
+    continueButton.disabled = true;
+    updateSceneState({ shatterCutsceneDone: true });
+
+    // Fade the whole black + text screen away to reveal the chat underneath.
+    overlay.style.transition = `opacity ${timing.returnMs}ms ease`;
+    overlay.getBoundingClientRect();
+    overlay.classList.add("is-leaving");
+    schedule(timing.returnMs, finishAndCleanup);
+  }
+
+  overlay.addEventListener("click", onOverlayClick);
+  continueButton.addEventListener("click", onContinueClick);
 
   function shatterMessage() {
     if (cancelled || controller.shattered) return;
@@ -268,12 +414,13 @@ export function playShatterCutscene(messageElement) {
     }
 
     // Once every piece has left the screen, remove them (and the empty message
-    // box) completely. Stage 5 continues from this point with the text screen.
+    // box) completely, wait out the empty black beat, then show the text.
     schedule(maxDuration + 40, () => {
       for (const piece of pieceEls) piece.el.remove();
       messageBox.remove();
       controller.pieces = [];
       controller.shatterDone = true;
+      schedule(timing.emptyBeatMs, startTextScreen);
     });
   }
 
@@ -310,6 +457,98 @@ export function playShatterCutscene(messageElement) {
       // 5. Shatter: the message breaks into 3 pieces and they fly out.
       schedule(timing.pauseMs, shatterMessage);
     });
+  });
+
+  return controller;
+}
+
+// Resume directly at the already-finished text screen (used after a reload).
+export function resumeShatterTextScreen(options = {}) {
+  if (activeCutscene) activeCutscene.cancel();
+
+  const { timing } = shatterCutscene;
+  const overlay = document.createElement("div");
+  overlay.className = "shatter-cutscene shatter-cutscene--resume";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+
+  const black = document.createElement("div");
+  black.className = "shatter-cutscene-black is-visible";
+
+  const {
+    layer: textLayer,
+    typed: typedText,
+    button: continueButton,
+  } = createTextScreen();
+  typedText.textContent = shatterCutscene.text;
+  textLayer.hidden = false;
+  continueButton.classList.remove("is-pending");
+  continueButton.disabled = false;
+
+  overlay.append(black, textLayer);
+  document.body.append(overlay);
+
+  const timers = new Set();
+  const inputHandle = disableChatInput();
+  let cancelled = false;
+  let finishing = false;
+
+  function schedule(ms, callback) {
+    const id = setTimeout(() => {
+      timers.delete(id);
+      if (!cancelled) callback();
+    }, ms);
+    timers.add(id);
+    return id;
+  }
+
+  function cancel() {
+    if (cancelled) return;
+    cancelled = true;
+    for (const id of timers) clearTimeout(id);
+    timers.clear();
+    restoreChatInput(inputHandle);
+    overlay.remove();
+    if (activeCutscene === controller) activeCutscene = null;
+  }
+
+  const controller = {
+    element: overlay,
+    textLayer,
+    continueButton,
+    textPhase: true,
+    textComplete: true,
+    finishing: false,
+    finished: false,
+    cancel,
+    restore: cancel,
+  };
+  activeCutscene = controller;
+
+  function finishAndCleanup() {
+    if (cancelled) return;
+    cancelled = true;
+    for (const id of timers) clearTimeout(id);
+    timers.clear();
+    restoreChatInput(inputHandle);
+    overlay.remove();
+    if (activeCutscene === controller) activeCutscene = null;
+    controller.finished = true;
+    if (typeof options.onFinished === "function") options.onFinished(controller);
+  }
+
+  continueButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (cancelled || finishing) return;
+    finishing = true;
+    controller.finishing = true;
+    continueButton.disabled = true;
+    updateSceneState({ shatterCutsceneDone: true });
+
+    overlay.style.transition = `opacity ${timing.returnMs}ms ease`;
+    overlay.getBoundingClientRect();
+    overlay.classList.add("is-leaving");
+    schedule(timing.returnMs, finishAndCleanup);
   });
 
   return controller;

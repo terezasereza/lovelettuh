@@ -266,3 +266,17 @@
 .chat-view.is-input-disabled .chat-compose {
   opacity: 0.6;
 }
+
+/* Stage 6 placeholder for the shattered Becky message (Stage 7 replaces it
+   with the real 3-slot broken message). */
+.chat-broken-placeholder {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  min-width: 180px;
+  min-height: 80px;
+  max-width: 100%;
+  margin: 0 0 8px;
+  border: 2px dashed rgba(26, 26, 26, 0.55);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.25);
+}

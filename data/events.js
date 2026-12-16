@@ -2,7 +2,6 @@
 // defined here in one place.
 import { startFlood } from "../core/flood.js";
 import { placeholderMessages } from "./messages.js";
-import { shatterBubble, shatterScreenShake } from "../core/shatter.js";
 
 const SCENE_STATE_KEY = "lovelettuh:scene-state";
 function readSceneState() {
@@ -22,9 +21,15 @@ function writeSceneState(patch) {
     // ignore
   }
 }
+function updateCentralState(patch) {
+  if (window.lovelettuh && typeof window.lovelettuh.updateSceneState === "function") {
+    window.lovelettuh.updateSceneState(patch);
+  } else {
+    writeSceneState(patch);
+  }
+}
 
 let activeFlood = null;
-let flood2State = null;
 
 function getFloodLayer() {
   return document.getElementById("flood-layer");
@@ -35,7 +40,6 @@ export function stopActiveFlood() {
     activeFlood.stopFlood();
     activeFlood = null;
   }
-  flood2State = null;
   const layer = getFloodLayer();
   if (layer) {
     layer.hidden = true;
@@ -127,47 +131,38 @@ export function runEvent(name, context = {}) {
         },
       });
     },
+
     flood2() {
       const sceneState = readSceneState();
+      const ctx = resolveChatContext(context);
+      const chatView = ctx.getActiveChatView ? ctx.getActiveChatView() : null;
+
+      // Already happened: don't repeat the flood/cutscene; keep chat usable.
       if (sceneState && (sceneState.flood2Done || sceneState.shattered)) {
-        // Already done: make sure chat is usable and don't repeat.
-        const ctx = resolveChatContext(context);
-        const chatView = ctx.getActiveChatView ? ctx.getActiveChatView() : null;
         if (chatView && typeof chatView.setInputEnabled === "function") {
           chatView.setInputEnabled(true);
         }
-        // Ensure fragment slots exist.
-        if (!Array.isArray(sceneState.fragments) || sceneState.fragments.length !== 3) {
-          writeSceneState({
-            fragments: [
-              { id: "fragment-1", found: false },
-              { id: "fragment-2", found: false },
-              { id: "fragment-3", found: false },
-            ],
-          });
+        if (chatView && typeof chatView.showBrokenMessagePlaceholder === "function") {
+          chatView.showBrokenMessagePlaceholder("becky-date");
         }
         return;
       }
 
-      const ctx = resolveChatContext(context);
-      const chatView = ctx.getActiveChatView ? ctx.getActiveChatView() : null;
-      const container = chatView && chatView.element ? chatView.element : document.querySelector(".chat-view");
+      const container =
+        chatView && chatView.element ? chatView.element : document.querySelector(".chat-view");
       if (!container) {
         console.warn("flood2: no active chat view");
         return;
       }
 
-      // Find the Becky date message bubble to shatter.
-      const targetMsg = container.querySelector('[data-message-key="becky-date"]');
-      const targetBubble = targetMsg ? (targetMsg.querySelector(".chat-bubble") || targetMsg) : null;
+      // Find the Becky date message bubble that the falling messages must hit.
+      const targetMsg = container.querySelector(
+        '[data-message-key="becky-date"], [data-message-id="becky-date"]'
+      );
+      const targetBubble = targetMsg ? targetMsg.querySelector(".chat-bubble") || targetMsg : null;
       if (!targetBubble) {
         console.warn("flood2: becky-date message not found");
         return;
-      }
-
-      // Disable chat input/choices during the scripted moment.
-      if (chatView && typeof chatView.setInputEnabled === "function") {
-        chatView.setInputEnabled(false);
       }
 
       const layer = getFloodLayer();
@@ -180,9 +175,11 @@ export function runEvent(name, context = {}) {
       playArea.className = "flood-play-area";
       layer.append(playArea);
 
-      const isCoarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+      const isCoarsePointer =
+        window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
       const spawnCount = isCoarsePointer ? 120 : 160;
-      let shattered = false;
+
+      let triggered = false;
       let targetBody = null;
       let targetPlaced = false;
 
@@ -191,8 +188,7 @@ export function runEvent(name, context = {}) {
         const r = targetBubble.getBoundingClientRect();
         const x = r.left - areaRect.left + r.width / 2;
         const y = r.top - areaRect.top + r.height / 2;
-        // Sensor so we detect overlap/collision without blocking bubbles.
-        // Category 0x0001 (bubble) so existing flood bubbles collide with it.
+        // Sensor so we detect the hit without blocking the falling bubbles.
         const body = window.Matter.Bodies.rectangle(x, y, r.width, r.height, {
           isStatic: true,
           isSensor: true,
@@ -204,68 +200,33 @@ export function runEvent(name, context = {}) {
         return body;
       }
 
-      function finalizeAftermath() {
-        // Remove shatter pieces from the physics world / DOM.
-        if (flood2State && flood2State.result && typeof flood2State.result.destroy === "function") {
-          flood2State.result.destroy();
-          flood2State.result = null;
-        }
-        stopActiveFlood();
-        // Leave the chat in a normal usable state.
-        if (chatView && typeof chatView.setInputEnabled === "function") {
-          chatView.setInputEnabled(true);
-        }
-        // Persist fragment slots (not found yet). No fragment UI in this stage.
-        writeSceneState({
-          flood2Done: true,
-          shattered: true,
-          fragments: [
-            { id: "fragment-1", found: false },
-            { id: "fragment-2", found: false },
-            { id: "fragment-3", found: false },
-          ],
-        });
-        // Show a simple aftermath message in the chat.
-        if (chatView && typeof chatView.appendSystemMessage === "function") {
-          chatView.appendSystemMessage("Becky's message is gone. Find the pieces.");
-        } else {
-          // Fallback: small alert-like message.
-          const note = document.createElement("div");
-          note.className = "chat-system-note";
-          note.textContent = "Becky's message is gone. Find the pieces.";
-          (chatView && chatView.element ? chatView.element : container).append(note);
-        }
-      }
-
-      function showAftermathBanner() {
-        const banner = document.createElement("div");
-        banner.className = "flood-aftermath-banner";
-        banner.innerHTML = '<p class="flood-aftermath-text">Becky\'s message shattered. Flick the messages away, then continue.</p>';
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "scene-button flood-aftermath-btn";
-        btn.textContent = "Continue";
-        btn.addEventListener("click", () => {
-          finalizeAftermath();
-        });
-        banner.append(btn);
-        layer.append(banner);
-      }
-
-      function doShatter() {
-        if (shattered || !activeFlood) return;
-        shattered = true;
-        const world = activeFlood.world;
-        if (targetBody) {
-          window.Matter.World.remove(world, targetBody);
+      function triggerCutscene() {
+        if (triggered) return;
+        triggered = true;
+        if (targetBody && activeFlood) {
+          window.Matter.World.remove(activeFlood.world, targetBody);
           targetBody = null;
         }
-        shatterScreenShake(container);
-        const result = shatterBubble(targetBubble, { world, container: playArea });
-        flood2State = { result };
-        writeSceneState({ flood2Done: true, shattered: true });
-        // Aftermath: flood stays, player can clear it, then presses Continue.
-        showAftermathBanner();
+        const playCutscene =
+          window.lovelettuh && window.lovelettuh.playShatterCutscene;
+        if (typeof playCutscene !== "function") {
+          console.warn("flood2: playShatterCutscene is not available");
+          return;
+        }
+        playCutscene(targetBubble, {
+          onFinished() {
+            // Cutscene fully returned: remove the flood completely, keep chat usable
+            // and replace the shattered message with a temporary empty spot.
+            stopActiveFlood();
+            updateCentralState({ flood2Done: true });
+            if (chatView && typeof chatView.showBrokenMessagePlaceholder === "function") {
+              chatView.showBrokenMessagePlaceholder("becky-date");
+            }
+            if (chatView && typeof chatView.setInputEnabled === "function") {
+              chatView.setInputEnabled(true);
+            }
+          },
+        });
       }
 
       activeFlood = startFlood(playArea, {
@@ -277,8 +238,8 @@ export function runEvent(name, context = {}) {
         spawnSpread: 140,
         floodSpawnSpread: 700,
         onCollision(pair) {
-          if (shattered) return;
-          // Lazily place the target body once the flood world is ready.
+          if (triggered) return;
+          // Lazily place the target sensor once the flood world is ready.
           if (!targetPlaced && activeFlood) {
             targetPlaced = true;
             targetBody = placeTargetBody(activeFlood.world);
@@ -286,31 +247,25 @@ export function runEvent(name, context = {}) {
           if (!targetBody) return;
           const a = pair.bodyA;
           const b = pair.bodyB;
-          const hitTarget = (a === targetBody || b === targetBody);
+          const hitTarget = a === targetBody || b === targetBody;
           if (!hitTarget) return;
           const other = a === targetBody ? b : a;
           if (other && other.plugin && other.plugin.bubble) {
-            doShatter();
-          }
-        },
-        onTick() {
-          // Keep shatter pieces moving in the same physics world as the flood.
-          if (flood2State && flood2State.result && typeof flood2State.result.render === "function") {
-            flood2State.result.render();
+            triggerCutscene();
           }
         },
       });
 
-      // Place the target body after layout settles (primary path).
+      // Place the target sensor after layout settles (primary path).
       requestAnimationFrame(() => {
-        if (!activeFlood || shattered || targetPlaced) return;
+        if (!activeFlood || triggered || targetPlaced) return;
         targetPlaced = true;
         targetBody = placeTargetBody(activeFlood.world);
       });
 
-      // Fallback: if no collision triggers (e.g. missed), shatter after enough messages.
+      // Fallback: if no collision triggers (e.g. missed), start after a beat.
       wait(4500).then(() => {
-        if (!shattered && activeFlood) doShatter();
+        if (!triggered && activeFlood) triggerCutscene();
       });
     },
   };

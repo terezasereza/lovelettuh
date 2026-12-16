@@ -100,6 +100,7 @@ function loadState() {
     flood1Done: false,
     flood2Done: false,
     shattered: false,
+    shatterCutsceneDone: false,
     fragments: createDefaultFragments(),
     introProfile: createDefaultIntroProfile(),
   };
@@ -114,6 +115,7 @@ function loadState() {
       flood1Done: Boolean(saved.flood1Done),
       flood2Done: Boolean(saved.flood2Done),
       shattered: Boolean(saved.shattered),
+      shatterCutsceneDone: Boolean(saved.shattered) && Boolean(saved.shatterCutsceneDone),
       fragments: normalizeFragments(saved.fragments),
       introProfile: normalizeIntroProfile(saved.introProfile),
     };

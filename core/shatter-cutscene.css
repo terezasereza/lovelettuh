@@ -157,3 +157,85 @@
 .shatter-cutscene-stage.is-shaking {
   animation: shatter-cutscene-shake var(--shake-ms, 220ms) linear;
 }
+
+/* White text screen on the black background (stage 5). */
+.shatter-cutscene-text-layer[hidden] {
+  display: none !important;
+}
+
+.shatter-cutscene-text-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  color: #fff;
+  text-align: left;
+  pointer-events: auto;
+}
+
+.shatter-cutscene-text {
+  position: relative;
+  width: min(100%, 34rem);
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-app);
+  font-size: clamp(1.05rem, 4.6vw, 1.5rem);
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+/* Invisible full copy reserves the final height; the typed copy sits on top. */
+.shatter-cutscene-text-ghost {
+  visibility: hidden;
+}
+
+.shatter-cutscene-text-typed {
+  position: absolute;
+  inset: 0;
+}
+
+/* Kept in the layout while pending, so the text doesn't jump when it appears. */
+.shatter-cutscene-continue.is-pending {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.shatter-cutscene-continue {
+  min-width: 140px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border: 2px solid #fff;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.shatter-cutscene-continue:active {
+  transform: translateY(1px);
+}
+
+.shatter-cutscene-continue:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.shatter-cutscene-continue:disabled:active {
+  transform: none;
+}
+
+/* Continue fades the whole black screen away to reveal the chat. */
+.shatter-cutscene.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}

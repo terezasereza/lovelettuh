@@ -8,6 +8,7 @@ export const shatterCutscene = {
     "Oh no! Finally a decent person, and their message with date details " +
     "shattered under the sheer weight of unsolicited messages. Find the three " +
     "fragments to secure the date!!",
+  continueLabel: "Continue",
 
   // One short white impact flash. Never repeats (photosensitivity); reduced
   // motion turns it off too.

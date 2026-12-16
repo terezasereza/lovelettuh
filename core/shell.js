@@ -12,7 +12,11 @@ import {
 } from "./scene-manager.js";
 import { runEvent } from "../data/events.js";
 import { introContent } from "../data/intro.js";
-import { playShatterCutscene, cancelShatterCutscene } from "./shatter-cutscene.js";
+import {
+  playShatterCutscene,
+  cancelShatterCutscene,
+  resumeShatterTextScreen,
+} from "./shatter-cutscene.js";
 
 // Image paths in data/assets.js are relative to the site root.
 const assetBase = "";
@@ -56,6 +60,7 @@ function cleanMessages(list) {
       senderId: typeof message.senderId === "string" ? message.senderId : story.currentUserId,
       text: message.text,
       time: typeof message.time === "string" ? message.time : "",
+      ...(typeof message.key === "string" ? { key: message.key } : {}),
     }));
 }
 
@@ -448,6 +453,10 @@ function openConversation(conversationId, { pushHistory = true } = {}) {
   messagesScreen.append(view.element);
   view.element.classList.add("is-active");
   app.classList.add("is-chat-open");
+  // The shattered message stays broken when the chat is opened again / reloaded.
+  if (getSceneState().shattered && conversationId === "becky-chat") {
+    view.showBrokenMessagePlaceholder("becky-date");
+  }
   if (pushHistory) history.pushState({ chatId: conversationId, tab: state.tab }, "");
 
   requestAnimationFrame(() => {
@@ -512,12 +521,20 @@ window.lovelettuh = {
   getSceneState,
   updateSceneState,
   setFragmentFound,
-  // Temporary Stage 2 test hook: start/restore the blackout from the console.
+  // Cutscene console helpers.
   playShatterCutscene,
   cancelShatterCutscene,
+  resumeShatterTextScreen,
 };
 
 // Scene routing (e.g. #/intro). Runs after the base UI is ready.
 initSceneManager();
+
+// A reload during the cutscene's text screen resumes there (without replaying
+// the shatter). Once Continue has finished, the cutscene never replays.
+const savedSceneState = getSceneState();
+if (savedSceneState.shattered && !savedSceneState.shatterCutsceneDone) {
+  resumeShatterTextScreen();
+}
 
 
