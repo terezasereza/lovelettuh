@@ -364,6 +364,7 @@ messagesScreen.replaceChildren(chatList.element);
 
 function closeConversation({ updateHistory = true } = {}) {
   if (!activeChat) return;
+  if (typeof activeChat.view.destroy === "function") activeChat.view.destroy();
   activeChat.view.element.classList.remove("is-active");
   activeChat.view.element.remove();
   activeChat = null;
@@ -455,7 +456,7 @@ function openConversation(conversationId, { pushHistory = true } = {}) {
   app.classList.add("is-chat-open");
   // The shattered message stays broken when the chat is opened again / reloaded.
   if (getSceneState().shattered && conversationId === "becky-chat") {
-    view.showBrokenMessagePlaceholder("becky-date");
+    view.showBrokenMessage("becky-date");
   }
   if (pushHistory) history.pushState({ chatId: conversationId, tab: state.tab }, "");
 
@@ -526,6 +527,9 @@ window.lovelettuh = {
   cancelShatterCutscene,
   resumeShatterTextScreen,
 };
+
+// Testing hook from the shatter plan: setFragmentFound(1..3, true/false).
+window.setFragmentFound = setFragmentFound;
 
 // Scene routing (e.g. #/intro). Runs after the base UI is ready.
 initSceneManager();

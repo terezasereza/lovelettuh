@@ -147,6 +147,18 @@ export function getSceneState() {
   return state;
 }
 
+function emitFragmentsChanged() {
+  try {
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+      window.dispatchEvent(
+        new CustomEvent("lovelettuh:fragments-changed", { detail: state.fragments })
+      );
+    }
+  } catch (error) {
+    // Notifications are best-effort (e.g. in non-browser tests).
+  }
+}
+
 export function updateSceneState(patch) {
   // Deep-merge introProfile so callers can update one answer at a time.
   if (patch && patch.introProfile && typeof patch.introProfile === "object") {
@@ -157,6 +169,9 @@ export function updateSceneState(patch) {
     Object.assign(state, patch);
   }
   saveState();
+  if (patch && Object.prototype.hasOwnProperty.call(patch, "fragments")) {
+    emitFragmentsChanged();
+  }
 }
 
 export function setFragmentFound(id, found = true) {
@@ -167,6 +182,7 @@ export function setFragmentFound(id, found = true) {
     slot.id === fragmentId ? { ...slot, found: Boolean(found) } : slot
   );
   saveState();
+  emitFragmentsChanged();
   return true;
 }
 

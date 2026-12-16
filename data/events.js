@@ -142,8 +142,8 @@ export function runEvent(name, context = {}) {
         if (chatView && typeof chatView.setInputEnabled === "function") {
           chatView.setInputEnabled(true);
         }
-        if (chatView && typeof chatView.showBrokenMessagePlaceholder === "function") {
-          chatView.showBrokenMessagePlaceholder("becky-date");
+        if (chatView && typeof chatView.showBrokenMessage === "function") {
+          chatView.showBrokenMessage("becky-date");
         }
         return;
       }
@@ -219,8 +219,8 @@ export function runEvent(name, context = {}) {
             // and replace the shattered message with a temporary empty spot.
             stopActiveFlood();
             updateCentralState({ flood2Done: true });
-            if (chatView && typeof chatView.showBrokenMessagePlaceholder === "function") {
-              chatView.showBrokenMessagePlaceholder("becky-date");
+            if (chatView && typeof chatView.showBrokenMessage === "function") {
+              chatView.showBrokenMessage("becky-date");
             }
             if (chatView && typeof chatView.setInputEnabled === "function") {
               chatView.setInputEnabled(true);

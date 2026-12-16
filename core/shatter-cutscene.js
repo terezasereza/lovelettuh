@@ -6,41 +6,13 @@
 import { shatterCutscene } from "../data/shatter-cutscene.js";
 import { setFloodPhysicsPaused } from "./flood.js";
 import { updateSceneState } from "./scene-manager.js";
+import { getCrackSegments } from "./shatter-geometry.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 let activeCutscene = null;
 
-function polygonPoints(clipPath) {
-  return [...clipPath.matchAll(/(-?\d+(?:\.\d+)?)%\s+(-?\d+(?:\.\d+)?)%/g)].map((m) => ({
-    x: Number(m[1]),
-    y: Number(m[2]),
-  }));
-}
-
-// The cracks are exactly the edges shared by two cut pieces, so they mark
-// where the message will break without duplicating coordinates in the data.
-function buildCrackSegments(pieces) {
-  const edges = new Map();
-  for (const piece of pieces) {
-    const points = polygonPoints(piece.clipPath);
-    for (let i = 0; i < points.length; i += 1) {
-      const a = points[i];
-      const b = points[(i + 1) % points.length];
-      const aKey = `${a.x},${a.y}`;
-      const bKey = `${b.x},${b.y}`;
-      const key = aKey < bKey ? `${aKey}|${bKey}` : `${bKey}|${aKey}`;
-      if (edges.has(key)) {
-        edges.get(key).shared = true;
-      } else {
-        edges.set(key, { a, b, shared: false });
-      }
-    }
-  }
-  return [...edges.values()].filter((edge) => edge.shared);
-}
-
-const crackSegments = buildCrackSegments(shatterCutscene.pieces);
+const crackSegments = getCrackSegments(shatterCutscene.pieces);
 
 function createCrackSvg() {
   const svg = document.createElementNS(SVG_NS, "svg");
@@ -173,7 +145,7 @@ export function playShatterCutscene(messageElement, options = {}) {
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const showFlash = Boolean(shatterCutscene.flashEnabled) && !reduceMotion;
-  const rect = messageElement.getBoundingClientRect();
+  let rect = messageElement.getBoundingClientRect();
   const chars = Array.from(shatterCutscene.text);
 
   const overlay = document.createElement("div");
@@ -231,6 +203,7 @@ export function playShatterCutscene(messageElement, options = {}) {
   let finishing = false;
   let typedCount = 0;
   let typingTimerId = null;
+  let shatterStartedAt = 0;
   const inputHandle = disableChatInput();
 
   function schedule(ms, callback) {
@@ -254,9 +227,61 @@ export function playShatterCutscene(messageElement, options = {}) {
     setFloodPhysicsPaused(false);
   }
 
+  // Keep the cutscene intact if the phone rotates mid-way: re-measure the
+  // original message, keep the clone/pieces on-screen, and retarget flights.
+  function updateMessageBoxRect() {
+    if (cancelled || finishing || textPhase) return;
+    const next = messageElement.getBoundingClientRect();
+    if (!(next.width > 0 && next.height > 0)) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const margin = Math.min(12, vw / 12, vh / 12);
+    const width = Math.min(next.width, Math.max(1, vw - margin * 2));
+    const height = Math.min(next.height, Math.max(1, vh - margin * 2));
+    const left = Math.max(margin, Math.min(next.left, vw - margin - width));
+    const top = Math.max(margin, Math.min(next.top, vh - margin - height));
+    rect = { left, top, width, height };
+
+    messageBox.style.left = `${left}px`;
+    messageBox.style.top = `${top}px`;
+    messageBox.style.width = `${width}px`;
+    messageBox.style.height = `${height}px`;
+    clone.style.width = `${width}px`;
+    clone.style.height = `${height}px`;
+
+    if (controller.pieces.length) {
+      const elapsed = performance.now() - shatterStartedAt;
+      for (const piece of controller.pieces) {
+        const { direction, rotation, durationMs } = piece.data;
+        const length = Math.hypot(direction.x, direction.y) || 1;
+        const distance = flightDistance(rect, piece.data);
+        const dx = (direction.x / length) * distance;
+        const dy = (direction.y / length) * distance;
+        const remaining = Math.max(60, durationMs - elapsed);
+        piece.el.style.width = `${width}px`;
+        piece.el.style.height = `${height}px`;
+        piece.el.style.transition =
+          `transform ${remaining}ms cubic-bezier(0.45, 0, 0.55, 1)`;
+        piece.el.style.transform = `translate(${dx}px, ${dy}px) rotate(${rotation}deg)`;
+      }
+    }
+  }
+
+  function handleViewportChange() {
+    updateMessageBoxRect();
+  }
+  window.addEventListener("resize", handleViewportChange);
+  window.addEventListener("orientationchange", handleViewportChange);
+
+  function removeViewportListeners() {
+    window.removeEventListener("resize", handleViewportChange);
+    window.removeEventListener("orientationchange", handleViewportChange);
+  }
+
   function cancel() {
     if (cancelled) return;
     cancelled = true;
+    removeViewportListeners();
     clearTimers();
     releaseFlood();
     restoreChatInput(inputHandle);
@@ -286,6 +311,7 @@ export function playShatterCutscene(messageElement, options = {}) {
   function finishAndCleanup() {
     if (cancelled) return;
     cancelled = true;
+    removeViewportListeners();
     clearTimers();
     releaseFlood();
     restoreChatInput(inputHandle);
@@ -400,6 +426,7 @@ export function playShatterCutscene(messageElement, options = {}) {
 
     // Give the browser the starting frame, then start each piece's flight.
     void messageBox.offsetWidth;
+    shatterStartedAt = performance.now();
     let maxDuration = 0;
     for (const piece of pieceEls) {
       const { direction, rotation, durationMs } = piece.data;

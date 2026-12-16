@@ -4,6 +4,7 @@
 
 import { createAvatar } from "../components/avatar.js";
 import { createDraftPanel } from "../components/draft-panel.js";
+import { createBrokenMessage } from "../components/broken-message.js";
 
 export function createChatView({
   conversation,
@@ -237,27 +238,35 @@ export function createChatView({
     scrollToBottom();
   }
 
-  // Temporary empty spot replacing a shattered message until the fragment
-  // layout arrives. Keeps the original size so the chat doesn't jump.
-  function showBrokenMessagePlaceholder(messageKey) {
+  let brokenMessage = null;
+
+  // Replace the shattered message with the 3-slot broken message. It keeps the
+  // original bubble's exact size and updates live when fragments are found.
+  function showBrokenMessage(messageKey) {
     // Saved progress may predate storing `key`, so fall back to message id.
     const item = history.querySelector(
       `[data-message-key="${messageKey}"], [data-message-id="${messageKey}"]`
     );
     if (!item) return null;
-    const bubble = item.querySelector(".chat-bubble") || item;
-    const rect = bubble.getBoundingClientRect();
-    const placeholder = document.createElement("div");
-    placeholder.className = "chat-broken-placeholder";
-    placeholder.setAttribute("role", "img");
-    placeholder.setAttribute("aria-label", "Shattered message");
-    if (rect.width > 0 && rect.height > 0) {
-      placeholder.style.width = `${rect.width}px`;
-      placeholder.style.height = `${rect.height}px`;
+    const existing = item.querySelector(".broken-message");
+    if (existing) return existing;
+    const bubble = item.querySelector(".chat-bubble");
+    if (!bubble) return null;
+    if (brokenMessage) {
+      brokenMessage.destroy();
+      brokenMessage = null;
     }
+    brokenMessage = createBrokenMessage(bubble);
     item.classList.add("chat-message--broken");
-    item.replaceChildren(placeholder);
-    return placeholder;
+    item.replaceChildren(brokenMessage.element);
+    return brokenMessage.element;
+  }
+
+  function destroy() {
+    if (brokenMessage) {
+      brokenMessage.destroy();
+      brokenMessage = null;
+    }
   }
 
   return {
@@ -266,6 +275,9 @@ export function createChatView({
     refreshDraft: () => draftPanel && draftPanel.refresh(),
     setInputEnabled,
     appendSystemMessage,
-    showBrokenMessagePlaceholder,
+    showBrokenMessage,
+    // Backwards-compatible alias from Stage 6.
+    showBrokenMessagePlaceholder: showBrokenMessage,
+    destroy,
   };
 }
