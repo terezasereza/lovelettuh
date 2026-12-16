@@ -1,6 +1,14 @@
 /* Shatter prototype styles. Kept separate (like physics-prototype). */
 @import url("./flood.css");
 
+@font-face {
+  font-family: "Pirkkala";
+  src: url("../assets/fonts/pirkkala.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   --bg: #f6f1eb;
   --ink: #2b2422;
@@ -15,7 +23,7 @@
 
 body {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Pirkkala", "Courier New", monospace;
   background: var(--bg);
   color: var(--ink);
 }

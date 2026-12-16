@@ -7,15 +7,15 @@
 /* App-wide pixel font. Declared once here so every screen, overlay and
    component inherits it instead of re-declaring a family. */
 @font-face {
-  font-family: "CS Gracila Pixel";
-  src: url("../assets/fonts/CsGracilaPixelRegularDemo-woD42.otf") format("opentype");
+  font-family: "Pirkkala";
+  src: url("../assets/fonts/pirkkala.ttf") format("truetype");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
 
 :root {
-  --font-app: "CS Gracila Pixel", "Courier New", monospace;
+  --font-app: "Pirkkala", "Courier New", monospace;
 }
 
 html,

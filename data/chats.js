@@ -118,4 +118,149 @@ export const conversations = [
       },
     },
   },
+  {
+    // Short dead-end chats for the men in assets/pfps/. Openers are inspired by
+    // the flood messages in data/messages.js.
+    id: "man1-chat",
+    withUserId: "man1",
+    script: {
+      start: "m1-1",
+      nodes: {
+        "m1-1": {
+          messages: [{ senderId: "man1", text: "hey beautiful" }],
+          choices: [
+            { id: "m1-a", text: "hi, who is this?", next: "m1-2" },
+            { id: "m1-b", text: "not interested", next: "m1-2" },
+          ],
+        },
+        "m1-2": {
+          messages: [{ senderId: "man1", text: "you free tonight?" }],
+        },
+      },
+    },
+  },
+  {
+    id: "man2-chat",
+    withUserId: "man2",
+    script: {
+      start: "m2-1",
+      nodes: {
+        "m2-1": {
+          messages: [
+            {
+              senderId: "man2",
+              text: "Hey babe, you got a map? Cos I'm getting lost in your eyes.",
+            },
+          ],
+          choices: [
+            { id: "m2-a", text: "that's cheesy", next: "m2-2" },
+            { id: "m2-b", text: "haha nice one", next: "m2-2" },
+          ],
+        },
+        "m2-2": {
+          messages: [{ senderId: "man2", text: "Wanna hook up?" }],
+        },
+      },
+    },
+  },
+  {
+    id: "man3-chat",
+    withUserId: "man3",
+    script: {
+      start: "m3-1",
+      nodes: {
+        "m3-1": {
+          messages: [{ senderId: "man3", text: "nice ass" }],
+          choices: [
+            { id: "m3-a", text: "excuse me?", next: "m3-2" },
+            { id: "m3-b", text: "not interested", next: "m3-2" },
+          ],
+        },
+        "m3-2": {
+          messages: [{ senderId: "man3", text: "your loss" }],
+        },
+      },
+    },
+  },
+  {
+    id: "man4-chat",
+    withUserId: "man4",
+    script: {
+      start: "m4-1",
+      nodes: {
+        "m4-1": {
+          messages: [
+            {
+              senderId: "man4",
+              text: "I know u from my crystal ball, we have three kids",
+            },
+          ],
+          choices: [
+            { id: "m4-a", text: "what?", next: "m4-2" },
+            { id: "m4-b", text: "who is this?", next: "m4-2" },
+          ],
+        },
+        "m4-2": {
+          messages: [{ senderId: "man4", text: "don't ignore me" }],
+        },
+      },
+    },
+  },
+  {
+    id: "man5-chat",
+    withUserId: "man5",
+    script: {
+      start: "m5-1",
+      nodes: {
+        "m5-1": {
+          messages: [{ senderId: "man5", text: "smile more :)" }],
+          choices: [
+            { id: "m5-a", text: "what?", next: "m5-2" },
+            { id: "m5-b", text: "i'm not smiling", next: "m5-2" },
+          ],
+        },
+        "m5-2": {
+          messages: [{ senderId: "man5", text: "u up?" }],
+        },
+      },
+    },
+  },
+  {
+    id: "man6-chat",
+    withUserId: "man6",
+    script: {
+      start: "m6-1",
+      nodes: {
+        "m6-1": {
+          messages: [{ senderId: "man6", text: "wyd" }],
+          choices: [
+            { id: "m6-a", text: "nothing much, you?", next: "m6-2" },
+            { id: "m6-b", text: "who is this?", next: "m6-2" },
+          ],
+        },
+        "m6-2": {
+          messages: [{ senderId: "man6", text: "don't ignore me" }],
+        },
+      },
+    },
+  },
+  {
+    id: "man7-chat",
+    withUserId: "man7",
+    script: {
+      start: "m7-1",
+      nodes: {
+        "m7-1": {
+          messages: [{ senderId: "man7", text: "you're different" }],
+          choices: [
+            { id: "m7-a", text: "we've never talked", next: "m7-2" },
+            { id: "m7-b", text: "thanks?", next: "m7-2" },
+          ],
+        },
+        "m7-2": {
+          messages: [{ senderId: "man7", text: "I never do this but…" }],
+        },
+      },
+    },
+  },
 ];

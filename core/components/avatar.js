@@ -17,7 +17,7 @@ function initials(name) {
 }
 
 function fallback(name) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#d9d9d9"/><text x="40" y="52" text-anchor="middle" font-family="sans-serif" font-size="28" font-weight="600" fill="#666">${escapeXml(initials(name))}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#d9d9d9"/><text x="40" y="52" text-anchor="middle" font-family="Pirkkala, sans-serif" font-size="28" font-weight="600" fill="#666">${escapeXml(initials(name))}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 

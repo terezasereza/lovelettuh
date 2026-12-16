@@ -51,33 +51,42 @@ export function startFlood(container, options = {}) {
   const world = engine.world;
 
   // Measure the container. We use its current size; the caller should size it.
-  const areaWidth = container.clientWidth;
-  const areaHeight = container.clientHeight;
+  let areaWidth = container.clientWidth;
+  let areaHeight = container.clientHeight;
 
   // --- walls ---
   const wallThickness = 60;
-  const floor = Bodies.rectangle(
-    areaWidth / 2,
-    areaHeight + wallThickness / 2,
-    areaWidth + wallThickness * 2,
-    wallThickness,
-    { isStatic: true, label: "floor", collisionFilter: { category: CAT_FLOOR } }
-  );
-  const leftWall = Bodies.rectangle(
-    -wallThickness / 2,
-    areaHeight / 2,
-    wallThickness,
-    areaHeight + wallThickness * 2,
-    { isStatic: true, label: "wall-left", collisionFilter: { category: CAT_SIDE_WALL } }
-  );
-  const rightWall = Bodies.rectangle(
-    areaWidth + wallThickness / 2,
-    areaHeight / 2,
-    wallThickness,
-    areaHeight + wallThickness * 2,
-    { isStatic: true, label: "wall-right", collisionFilter: { category: CAT_SIDE_WALL } }
-  );
-  World.add(world, [floor, leftWall, rightWall]);
+  let floor = null;
+  let leftWall = null;
+  let rightWall = null;
+
+  function buildWalls(width, height) {
+    if (floor) World.remove(world, [floor, leftWall, rightWall]);
+    floor = Bodies.rectangle(
+      width / 2,
+      height + wallThickness / 2,
+      width + wallThickness * 2,
+      wallThickness,
+      { isStatic: true, label: "floor", collisionFilter: { category: CAT_FLOOR } }
+    );
+    leftWall = Bodies.rectangle(
+      -wallThickness / 2,
+      height / 2,
+      wallThickness,
+      height + wallThickness * 2,
+      { isStatic: true, label: "wall-left", collisionFilter: { category: CAT_SIDE_WALL } }
+    );
+    rightWall = Bodies.rectangle(
+      width + wallThickness / 2,
+      height / 2,
+      wallThickness,
+      height + wallThickness * 2,
+      { isStatic: true, label: "wall-right", collisionFilter: { category: CAT_SIDE_WALL } }
+    );
+    World.add(world, [floor, leftWall, rightWall]);
+  }
+
+  buildWalls(areaWidth, areaHeight);
 
   // --- state ---
   const bubbles = [];
@@ -139,8 +148,64 @@ export function startFlood(container, options = {}) {
     return bubble.el.classList.contains("is-dragging");
   }
 
+  function isPinnedBubble(bubble) {
+    return !!(bubble.special && bubble.special.canEscape === false);
+  }
+
+  function rotatedExtents(width, height, angle) {
+    const cos = Math.abs(Math.cos(angle));
+    const sin = Math.abs(Math.sin(angle));
+    return {
+      hx: cos * (width / 2) + sin * (height / 2),
+      hy: sin * (width / 2) + cos * (height / 2),
+    };
+  }
+
+  function getContainmentBounds(bubble) {
+    const liveWidth = container.clientWidth || areaWidth;
+    const liveHeight = container.clientHeight || areaHeight;
+    let { hx, hy } = rotatedExtents(bubble.width, bubble.height, bubble.body.angle);
+    // If rotation makes the bubble too large to fit, straighten it so it can.
+    if (hx * 2 > liveWidth || hy * 2 > liveHeight) {
+      Body.setAngle(bubble.body, 0);
+      Body.setAngularVelocity(bubble.body, 0);
+      hx = bubble.width / 2;
+      hy = bubble.height / 2;
+    }
+    const fitsX = hx * 2 <= liveWidth;
+    const fitsY = hy * 2 <= liveHeight;
+    return {
+      minX: fitsX ? hx : liveWidth / 2,
+      maxX: fitsX ? liveWidth - hx : liveWidth / 2,
+      minY: fitsY ? hy : liveHeight / 2,
+      maxY: fitsY ? liveHeight - hy : liveHeight / 2,
+    };
+  }
+
+  function clampPinnedBubble(bubble) {
+    if (!isPinnedBubble(bubble)) return;
+    const bounds = getContainmentBounds(bubble);
+    const body = bubble.body;
+    const pos = body.position;
+    const x = Math.min(bounds.maxX, Math.max(bounds.minX, pos.x));
+    const y = Math.min(bounds.maxY, Math.max(bounds.minY, pos.y));
+    const clampedX = x !== pos.x;
+    const clampedY = y !== pos.y;
+    if (!clampedX && !clampedY) return;
+
+    if (!body.isStatic) {
+      Body.setVelocity(body, {
+        x: clampedX ? 0 : body.velocity.x,
+        y: clampedY ? 0 : body.velocity.y,
+      });
+      Sleeping.set(body, false);
+    }
+    Body.setPosition(body, { x, y });
+    bubble.renderedSleeping = false;
+  }
+
   function allowBubbleToEscape(bubble) {
-    if (bubble.special && bubble.special.canEscape === false) return;
+    if (isPinnedBubble(bubble)) return;
     bubble.body.collisionFilter.mask = CAT_BUBBLE | CAT_FLOOR;
     Sleeping.set(bubble.body, false);
     bubble.renderedSleeping = false;
@@ -160,7 +225,7 @@ export function startFlood(container, options = {}) {
   function cleanupOffscreenBubbles() {
     const toRemove = [];
     for (const bubble of bubbles) {
-      if (bubble.special && bubble.special.canEscape === false) continue;
+      if (isPinnedBubble(bubble)) continue;
       if (isOffscreen(bubble)) toRemove.push(bubble);
     }
     for (const bubble of toRemove) {
@@ -201,7 +266,7 @@ export function startFlood(container, options = {}) {
     Body.setStatic(bubble.body, true);
 
     // A non-escapable special stays inside the walls even when grabbed.
-    if (!(bubble.special && bubble.special.canEscape === false)) {
+    if (!isPinnedBubble(bubble)) {
       bubble.body.collisionFilter.mask = CAT_BUBBLE | CAT_FLOOR;
     } else {
       bubble.body.collisionFilter.mask = CAT_BUBBLE | CAT_SIDE_WALL | CAT_FLOOR;
@@ -218,8 +283,13 @@ export function startFlood(container, options = {}) {
     const dx = pos.x - drag.startPos.x;
     const dy = pos.y - drag.startPos.y;
     if (Math.hypot(dx, dy) > 8) drag.moved = true;
-    const nextX = pos.x - drag.offset.x;
-    const nextY = pos.y - drag.offset.y;
+    let nextX = pos.x - drag.offset.x;
+    let nextY = pos.y - drag.offset.y;
+    if (isPinnedBubble(drag.bubble)) {
+      const bounds = getContainmentBounds(drag.bubble);
+      nextX = Math.min(bounds.maxX, Math.max(bounds.minX, nextX));
+      nextY = Math.min(bounds.maxY, Math.max(bounds.minY, nextY));
+    }
     Body.setPosition(drag.bubble.body, { x: nextX, y: nextY });
     Body.setVelocity(drag.bubble.body, { x: 0, y: 0 });
     recordDragPoint(drag, pos);
@@ -266,7 +336,7 @@ export function startFlood(container, options = {}) {
     const insideY = bubble.body.position.y > -50 && bubble.body.position.y < areaHeight;
     const droppedGentlyInside = speed < 4 && insideX && insideY;
 
-    if (bubble.special && bubble.special.canEscape === false) {
+    if (isPinnedBubble(bubble)) {
       bubble.body.collisionFilter.mask = CAT_BUBBLE | CAT_SIDE_WALL | CAT_FLOOR;
     } else {
       bubble.body.collisionFilter.mask = droppedGentlyInside
@@ -282,6 +352,27 @@ export function startFlood(container, options = {}) {
   container.addEventListener("pointermove", onPointerMove);
   container.addEventListener("pointerup", onPointerUp);
   container.addEventListener("pointercancel", onPointerCancel);
+
+  function handleResize() {
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    if (width <= 0 || height <= 0) return;
+    if (width !== areaWidth || height !== areaHeight) {
+      areaWidth = width;
+      areaHeight = height;
+      buildWalls(areaWidth, areaHeight);
+    }
+    for (const bubble of bubbles) {
+      clampPinnedBubble(bubble);
+    }
+  }
+  let resizeObserver = null;
+  if (typeof ResizeObserver === "function") {
+    resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
+  } else {
+    window.addEventListener("resize", handleResize);
+  }
 
   // Collision: dragged/escaping bubbles let other bubbles escape too.
   function onCollisionStart(event) {
@@ -326,7 +417,7 @@ export function startFlood(container, options = {}) {
     if (bubbles.length >= maxBubbles) {
       // Remove the oldest non-special bubble so pinned/special bubbles (e.g. the
       // Becky message) are never lost to the cap.
-      const oldest = bubbles.find((b) => !(b.special && b.special.canEscape === false)) || bubbles[0];
+      const oldest = bubbles.find((b) => !isPinnedBubble(b)) || bubbles[0];
       if (oldest) removeBubble(oldest, { countAsCleared: false });
     }
 
@@ -363,8 +454,33 @@ export function startFlood(container, options = {}) {
     const { width, height } = applyVariant(el, textEl, variants[0]);
 
     const liveWidth = container.clientWidth || areaWidth;
-    const x = spawnXForWidth(width, liveWidth);
-    const y = -height - 30 - Math.random() * spread;
+    const liveHeight = container.clientHeight || areaHeight;
+    const pinned = !!(special && special.canEscape === false);
+    let angle = (Math.random() - 0.5) * (pinned ? 0.35 : 0.7);
+    let x;
+    let y;
+    if (pinned) {
+      // Pinned specials spawn fully inside the visible area so they can never
+      // start out hidden above/beside the screen.
+      let ext = rotatedExtents(width, height, angle);
+      if (ext.hx * 2 > liveWidth || ext.hy * 2 > liveHeight) {
+        angle = 0;
+        ext = rotatedExtents(width, height, angle);
+      }
+      const fitsX = ext.hx * 2 <= liveWidth;
+      const fitsY = ext.hy * 2 <= liveHeight;
+      if (fitsX && fitsY) {
+        x = ext.hx + Math.random() * Math.max(0, liveWidth - ext.hx * 2);
+        const band = Math.min(80, Math.max(0, liveHeight - ext.hy * 2) * 0.2);
+        y = ext.hy + Math.random() * band;
+      } else {
+        x = liveWidth / 2;
+        y = liveHeight / 2;
+      }
+    } else {
+      x = spawnXForWidth(width, liveWidth);
+      y = -height - 30 - Math.random() * spread;
+    }
 
     const body = Bodies.rectangle(x, y, width, height, {
       label: "message",
@@ -374,7 +490,7 @@ export function startFlood(container, options = {}) {
       collisionFilter: { category: CAT_BUBBLE, mask: CAT_BUBBLE | CAT_SIDE_WALL | CAT_FLOOR },
     });
 
-    Body.setAngle(body, (Math.random() - 0.5) * 0.7);
+    Body.setAngle(body, angle);
     Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.1);
     World.add(world, body);
 
@@ -391,6 +507,7 @@ export function startFlood(container, options = {}) {
     };
     body.plugin.bubble = bubble;
     bubbles.push(bubble);
+    if (pinned) clampPinnedBubble(bubble);
 
     el.addEventListener("pointerdown", (event) => startDrag(event, bubble));
     return bubble;
@@ -415,6 +532,9 @@ export function startFlood(container, options = {}) {
     const delta = now - lastTime;
     lastTime = now;
     Engine.update(engine, Math.min(delta, FRAME_DURATION * 2));
+    for (const bubble of bubbles) {
+      clampPinnedBubble(bubble);
+    }
     cleanupOffscreenBubbles();
     render();
     if (typeof onTick === "function") onTick();
@@ -472,6 +592,12 @@ export function startFlood(container, options = {}) {
     container.removeEventListener("pointermove", onPointerMove);
     container.removeEventListener("pointerup", onPointerUp);
     container.removeEventListener("pointercancel", onPointerCancel);
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+      resizeObserver = null;
+    } else {
+      window.removeEventListener("resize", handleResize);
+    }
 
     // Remove all bubbles and their DOM.
     for (const bubble of [...bubbles]) {
