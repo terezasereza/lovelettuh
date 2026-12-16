@@ -18,6 +18,7 @@ export const shatterCutscene = {
     flashMs: 40, // single white flash
     blackoutMs: 150, // everything except the message fades to black
     pauseMs: 1000, // held-breath pause with crack lines
+    crackRevealMs: 150, // crack lines fade in at the start of the pause
     trembleMs: 180, // tiny message tremble during the pause
     shakeMs: 220, // screen shake when the message breaks
     emptyBeatMs: 700, // empty black after the pieces leave the frame

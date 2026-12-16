@@ -12,6 +12,7 @@ import {
 } from "./scene-manager.js";
 import { runEvent } from "../data/events.js";
 import { introContent } from "../data/intro.js";
+import { playShatterCutscene, cancelShatterCutscene } from "./shatter-cutscene.js";
 
 // Image paths in data/assets.js are relative to the site root.
 const assetBase = "";
@@ -511,6 +512,9 @@ window.lovelettuh = {
   getSceneState,
   updateSceneState,
   setFragmentFound,
+  // Temporary Stage 2 test hook: start/restore the blackout from the console.
+  playShatterCutscene,
+  cancelShatterCutscene,
 };
 
 // Scene routing (e.g. #/intro). Runs after the base UI is ready.

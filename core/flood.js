@@ -7,6 +7,12 @@ const CAT_BUBBLE = 0x0001;
 const CAT_SIDE_WALL = 0x0002;
 const CAT_FLOOR = 0x0004;
 const FRAME_DURATION = 1000 / 60;
+const activeFloods = new Set();
+
+// Freeze/unfreeze every running flood (used for the shatter cutscene hit-stop).
+export function setFloodPhysicsPaused(paused) {
+  for (const flood of activeFloods) flood.setPaused(paused);
+}
 
 function randomFrom(list) {
   return list[Math.floor(Math.random() * list.length)];
@@ -97,7 +103,9 @@ export function startFlood(container, options = {}) {
   let rafId = null;
   let lastTime = performance.now();
   let running = true;
+  let paused = false;
   let fullFired = false;
+  let handle = null;
 
   // Special bubbles keyed by the spawn index (1-based count of spawns).
   const specialsByIndex = new Map();
@@ -531,14 +539,28 @@ export function startFlood(container, options = {}) {
     if (!running) return;
     const delta = now - lastTime;
     lastTime = now;
-    Engine.update(engine, Math.min(delta, FRAME_DURATION * 2));
-    for (const bubble of bubbles) {
-      clampPinnedBubble(bubble);
+    if (!paused) {
+      Engine.update(engine, Math.min(delta, FRAME_DURATION * 2));
+      for (const bubble of bubbles) {
+        clampPinnedBubble(bubble);
+      }
+      cleanupOffscreenBubbles();
+      render();
+      if (typeof onTick === "function") onTick();
     }
-    cleanupOffscreenBubbles();
-    render();
-    if (typeof onTick === "function") onTick();
     rafId = requestAnimationFrame(tick);
+  }
+
+  function setPaused(value) {
+    const next = Boolean(value);
+    if (paused === next) return;
+    paused = next;
+    // Reset the clock so resuming does not apply the paused time as one huge step.
+    lastTime = performance.now();
+  }
+
+  function isPaused() {
+    return paused;
   }
 
   function maybeFireFull() {
@@ -566,6 +588,7 @@ export function startFlood(container, options = {}) {
         floodTimer = null;
         return;
       }
+      if (paused) return;
       for (let i = 0; i < spawnBatchSize && localSpawned < total; i += 1) {
         spawnOne({ spread: floodSpawnSpread });
         localSpawned += 1;
@@ -580,6 +603,7 @@ export function startFlood(container, options = {}) {
   function stop() {
     if (!running) return;
     running = false;
+    activeFloods.delete(handle);
     if (floodTimer) {
       clearInterval(floodTimer);
       floodTimer = null;
@@ -634,7 +658,7 @@ export function startFlood(container, options = {}) {
     spawnFlood(spawnCount);
   }
 
-  return {
+  handle = {
     // Main API
     startFlood: null, // not used on the handle; see exported startFlood()
     stopFlood: stop,
@@ -643,6 +667,8 @@ export function startFlood(container, options = {}) {
     getClearedCount,
     getBubbleCount,
     isRunning,
+    setPaused,
+    isPaused,
     // Exposed for manual control (prototype buttons / scripted events).
     spawnMessage,
     spawnFlood,
@@ -651,4 +677,6 @@ export function startFlood(container, options = {}) {
     engine,
     container,
   };
+  activeFloods.add(handle);
+  return handle;
 }
