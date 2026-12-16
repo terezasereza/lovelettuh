@@ -1,7 +1,12 @@
 .chat-view {
+  --chat-bg: #cbd6f1;
   display: none;
   height: 100%;
   flex-direction: column;
+}
+
+.chat-view[data-chat-with="becky"] {
+  --chat-bg: #ffcdcd;
 }
 
 .chat-view.is-active {
@@ -75,12 +80,8 @@
   padding: 16px 12px;
   overflow-y: auto;
   list-style: none;
-  background: #cbd6f1;
+  background: var(--chat-bg);
   -webkit-overflow-scrolling: touch;
-}
-
-.chat-view[data-chat-with="becky"] .chat-messages {
-  background: #ffcdcd;
 }
 
 .chat-date {
@@ -161,15 +162,11 @@
   padding: 13px 9px 0 2px;
 }
 
-.chat-time {
-  padding: 0 4px;
-  color: var(--muted, #65676b);
-  font-size: 0.7rem;
-}
-
 .chat-compose {
   flex: 0 0 auto;
-  background: var(--surface, #fff);
+  /* Same background as the conversation, so the reply bubbles sit on the chat
+     backdrop instead of a white bar. */
+  background: var(--chat-bg);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -211,6 +208,7 @@
 .chat-choices {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 8px;
   padding: 10px 12px;
 }
@@ -220,23 +218,42 @@
   pointer-events: none;
 }
 
+/* Reply options look like unsent player bubbles: same 9-sliced shape and
+   right-hand tail as the outgoing user bubble, but with a transparent fill
+   and a dashed pixel outline instead of the solid green fill. */
 .chat-choice {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--accent, #1877f2);
-  border-radius: 16px;
-  background: var(--surface, #fff);
-  color: var(--accent, #1877f2);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: min(420px, 100%);
+  min-width: 180px;
+  margin: 0;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 16px 38px 29px 7px;
+  border-image-slice: 27 63 48 12 fill;
+  border-image-repeat: stretch;
+  border-image-source: url("../../assets/chat-bubbles/Chatbubble-User-choice.svg");
+  background: transparent;
+  padding: 13px 9px 0 2px;
+  color: #1a1a1a;
   font: inherit;
-  font-weight: 650;
+  line-height: 1.35;
   text-align: center;
+  overflow-wrap: break-word;
   cursor: pointer;
+  box-sizing: border-box;
+  image-rendering: pixelated;
+  -webkit-appearance: none;
+  appearance: none;
   -webkit-tap-highlight-color: transparent;
 }
 
 .chat-choice:active {
-  background: #e7f0ff;
+  transform: translateY(2px);
+  opacity: 0.8;
 }
 
 .chat-choices-note {

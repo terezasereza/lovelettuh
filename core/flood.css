@@ -1,10 +1,9 @@
 /* Shared styles for physics flood bubbles (used by prototype and the game). */
 
-/* Flood bubbles use the exact same 9-sliced pixel art as the chat bubbles:
-   flat fill, stepped jagged corners, horizontal tail. Chat renders the slices
-   at 1:1 against the 283x123 source; the flood bubbles are 180px wide, so the
-   slices are rendered at ~0.6x (16/7/29/38) to keep the tail and corners the
-   same proportion of the bubble as in chat. */
+/* Flood bubbles use the exact same 9-sliced pixel art and scale as the chat
+   bubbles: flat fill, stepped jagged corners, horizontal tail. Bubbles hug
+   their text the same way too (compact for short messages, wider for longer
+   ones, wrapping at the max width). */
 .message-bubble {
   position: absolute;
   left: 0;
@@ -12,6 +11,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Same bubble sizing as the chat bubbles: short messages stay compact
+     (min 180px), longer ones extend horizontally to fit the text and only
+     wrap (growing taller) at the max width. JS measures the natural box and
+     locks it for the physics body. */
+  width: fit-content;
+  min-width: 180px;
+  max-width: min(420px, calc(100% - 24px));
   border-style: solid;
   border-color: transparent;
   border-width: 16px 7px 29px 38px;

@@ -12,16 +12,9 @@ function randomFrom(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-function pickVariant(text, variants) {
-  if (!variants || variants.length === 0) {
-    // Fallback: plain sized bubble when no graphic variants are configured.
-    const w = Math.min(320, Math.max(160, text.length * 10 + 40));
-    return { name: "fallback", src: "", imgWidth: w, imgHeight: 80, maxChars: Infinity, displayWidth: w, displayHeight: 80 };
-  }
-  for (const variant of variants) {
-    if (text.length <= variant.maxChars) return variant;
-  }
-  return variants[variants.length - 1];
+function pickVariant() {
+  // Fallback: plain bubble when no graphic variants are configured.
+  return { name: "fallback", src: "" };
 }
 
 function getPointerPos(event, container) {
@@ -311,14 +304,20 @@ export function startFlood(container, options = {}) {
   Events.on(engine, "collisionStart", onCollisionStart);
 
   function applyVariant(el, textEl, variant) {
-    const width = variant.displayWidth;
-    const height = variant.displayHeight || Math.round(width * (variant.imgHeight / variant.imgWidth));
-    el.style.width = width + "px";
-    el.style.height = height + "px";
     // The bubble graphic itself is supplied by the per-sender CSS class
     // (same 9-sliced pixel art as the chat bubbles).
     el.classList.toggle("is-plain", !variant.src);
     if (!textEl.isConnected) el.appendChild(textEl);
+    // Size the bubble like a chat bubble: CSS hugs the text between the
+    // min/max width and grows the height if the text wraps. Measure that
+    // natural box, then lock it so the DOM and physics body match.
+    el.style.width = "";
+    el.style.height = "";
+    const rect = el.getBoundingClientRect();
+    const width = Math.ceil(rect.width);
+    const height = Math.ceil(rect.height);
+    el.style.width = width + "px";
+    el.style.height = height + "px";
     return { width, height };
   }
 
@@ -353,29 +352,15 @@ export function startFlood(container, options = {}) {
 
     container.appendChild(el);
 
-    // Pick the smallest variant that fits the text (upgrade only on overflow).
-    // Use special/sender-specific bubble graphics when available (e.g. Becky's pink bubble).
+    // Use the sender-specific bubble graphic when available (e.g. Becky's pink bubble).
     const defaultVariants = (bubbleVariants && bubbleVariants.length) ? bubbleVariants : [];
     const senderId = special && special.senderId ? special.senderId : null;
     const senderVariants =
       (special && Array.isArray(special.variants) && special.variants.length && special.variants) ||
       (senderId && assets.chatBubbles && Array.isArray(assets.chatBubbles[senderId]) && assets.chatBubbles[senderId]) ||
       null;
-    const variants = senderVariants || (defaultVariants.length ? defaultVariants : [pickVariant(text, [])]);
-    let chosen = variants[0];
-    let chosenSize = applyVariant(el, textEl, chosen);
-    for (let i = 0; i < variants.length; i += 1) {
-      chosen = variants[i];
-      chosenSize = applyVariant(el, textEl, chosen);
-      // A small tolerance avoids flip-flopping from subpixel rounding.
-      const overflows =
-        textEl.scrollHeight > textEl.clientHeight + 2 ||
-        textEl.scrollWidth > textEl.clientWidth + 2;
-      if (!overflows) break;
-    }
-
-    const width = chosenSize.width;
-    const height = chosenSize.height;
+    const variants = senderVariants || (defaultVariants.length ? defaultVariants : [pickVariant()]);
+    const { width, height } = applyVariant(el, textEl, variants[0]);
 
     const liveWidth = container.clientWidth || areaWidth;
     const x = spawnXForWidth(width, liveWidth);

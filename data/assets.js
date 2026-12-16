@@ -42,17 +42,17 @@ export const assets = {
   readReceipt: "assets/read-receipt.svg",
 
   // Chat bubble graphic used by the flood/physics bubbles. One traced
-  // pixel-art SVG per sender; chat text grows via CSS 9-slicing, so there are
-  // no separate short/long/big size buckets.
+  // pixel-art SVG per sender; bubbles size to their text via CSS the same way
+  // chat bubbles do (no fixed-size buckets).
   chatBubbles: {
     man: [
-      { name: "short", src: "assets/chat-bubbles/Chatbubble-Man-short.svg", imgWidth: 283, imgHeight: 123, displayWidth: 180 },
+      { name: "short", src: "assets/chat-bubbles/Chatbubble-Man-short.svg" },
     ],
     becky: [
-      { name: "short", src: "assets/chat-bubbles/Chatbubble-Becky-short.svg", imgWidth: 283, imgHeight: 123, displayWidth: 180 },
+      { name: "short", src: "assets/chat-bubbles/Chatbubble-Becky-short.svg" },
     ],
     user: [
-      { name: "short", src: "assets/chat-bubbles/Chatbubble-User-short.svg", imgWidth: 283, imgHeight: 123, displayWidth: 180 },
+      { name: "short", src: "assets/chat-bubbles/Chatbubble-User-short.svg" },
     ],
   },
 };
