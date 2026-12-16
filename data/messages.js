@@ -19,7 +19,7 @@ export const placeholderMessages = [
   "Hey girl, did you fall from heaven? Cuz I eat ass.",
   "Do you work at Subway? Cuz you just gave me a foot long.",
   "Hi, I can be your sugardaddy. Send me photos of your feet now and you can earn thousands of dollars.",
-  "Good evening, we are Tom and Rachel. We are a couple of 6 months and we are looking for a beautiful lady who would join a threesome with us",
+  "Good evening, we are Tom and Rachel. We are looking for a beautiful lady who would join a threesome with us",
   "Are you interested in drinking something so we can meet each other?",
   "Do you want to be kinky friends? Yes or no",
   "I know u from my crystal ball, we have three kids",
