@@ -1,6 +1,6 @@
-// Full-screen overlay for the scripted shatter cutscene.
-// Above everything else (tabs, chat, flood). Its black backdrop fades in, while
-// the clone of the message stays visible on top at the exact same place/size.
+/* Full-screen overlay for the scripted shatter cutscene.
+   Above everything else (tabs, chat, flood). Its black backdrop fades in, while
+   the clone of the message stays visible on top at the exact same place/size. */
 .shatter-cutscene {
   position: fixed;
   inset: 0;
@@ -124,4 +124,36 @@
 
 .shatter-cutscene-message.is-trembling {
   animation: shatter-cutscene-tremble var(--tremble-ms, 180ms) linear;
+}
+
+/* The 3 clipped copies of the message. They start stacked exactly like the
+   whole message and then fly apart. */
+.shatter-cutscene-piece {
+  pointer-events: none;
+}
+
+@keyframes shatter-cutscene-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(calc(var(--shake-amp) * -1), calc(var(--shake-amp) * 0.6));
+  }
+  28% {
+    transform: translate(var(--shake-amp), calc(var(--shake-amp) * -0.7));
+  }
+  44% {
+    transform: translate(calc(var(--shake-amp) * -0.8), calc(var(--shake-amp) * 0.5));
+  }
+  62% {
+    transform: translate(calc(var(--shake-amp) * 0.6), calc(var(--shake-amp) * -0.4));
+  }
+  80% {
+    transform: translate(calc(var(--shake-amp) * -0.3), calc(var(--shake-amp) * 0.2));
+  }
+}
+
+.shatter-cutscene-stage.is-shaking {
+  animation: shatter-cutscene-shake var(--shake-ms, 220ms) linear;
 }

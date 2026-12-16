@@ -34,14 +34,16 @@ export const shatterCutscene = {
   // The 3 pieces of the message = the 3 fragments the player has to find.
   // clipPath polygons are percentages of the message box. Together they tile
   // the whole rectangle exactly (no gaps, no overlaps).
-  // Flight: distance is measured in vmax units (so pieces always leave the
-  // screen completely), rotation is in degrees, durationMs is the flight time.
+  // Flight: direction is a vector (its length does not matter), rotation is in
+  // degrees, durationMs is the flight time. `distance` is how far past the
+  // exact edge of the screen the piece travels: 1 = just barely off-screen,
+  // 1.15 = a little extra so it always leaves completely on every phone size.
   pieces: [
     {
       id: "fragment-1",
       clipPath: "polygon(0% 0%, 54% 0%, 48% 50%, 0% 56%)",
       direction: { x: -0.75, y: -0.66 },
-      distance: 85,
+      distance: 1.15,
       rotation: -75,
       durationMs: 700,
     },
@@ -49,7 +51,7 @@ export const shatterCutscene = {
       id: "fragment-2",
       clipPath: "polygon(54% 0%, 100% 0%, 100% 62%, 48% 50%)",
       direction: { x: 0.75, y: -0.66 },
-      distance: 85,
+      distance: 1.15,
       rotation: 70,
       durationMs: 720,
     },
@@ -57,7 +59,7 @@ export const shatterCutscene = {
       id: "fragment-3",
       clipPath: "polygon(0% 56%, 48% 50%, 100% 62%, 100% 100%, 0% 100%)",
       direction: { x: 0, y: 1 },
-      distance: 85,
+      distance: 1.15,
       rotation: 38,
       durationMs: 680,
     },

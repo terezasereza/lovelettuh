@@ -1,7 +1,7 @@
 // Scripted shatter cutscene (see PLAN-shatter-cutscene.md).
-// Stage 3: hit-stop freeze, optional single flash, blackout, then a held-breath
-// pause with crack lines and a tiny tremble. Later stages add the shatter and
-// the text screen.
+// Hit-stop freeze, optional single flash, blackout, held-breath pause with
+// cracks + tremble, then the message splits into 3 pieces that fly out.
+// Later stages add the text screen and the return to the chat.
 
 import { shatterCutscene } from "../data/shatter-cutscene.js";
 import { setFloodPhysicsPaused } from "./flood.js";
@@ -65,6 +65,50 @@ function getActiveChatView() {
     : null;
 }
 
+// Sound hook: called once, the moment the message breaks. Wiring up the real
+// sound effect later only needs to fill in this function.
+function playShatterSound() {}
+
+function createBubbleClone(messageElement, rect) {
+  const clone = messageElement.cloneNode(true);
+  clone.removeAttribute("id");
+  clone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+  clone.classList.add("shatter-cutscene-clone");
+  clone.style.position = "absolute";
+  clone.style.zIndex = "auto";
+  clone.style.left = "0px";
+  clone.style.top = "0px";
+  clone.style.width = `${rect.width}px`;
+  clone.style.height = `${rect.height}px`;
+  clone.style.margin = "0";
+  return clone;
+}
+
+// Distance (px) along the piece's direction until its rotated box is fully
+// outside the viewport, multiplied by the tunable `distance` from the data.
+function flightDistance(rect, piece) {
+  const length = Math.hypot(piece.direction.x, piece.direction.y) || 1;
+  const ux = piece.direction.x / length;
+  const uy = piece.direction.y / length;
+  const radians = (piece.rotation * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(radians));
+  const sin = Math.abs(Math.sin(radians));
+  const halfW = (rect.width * cos + rect.height * sin) / 2;
+  const halfH = (rect.width * sin + rect.height * cos) / 2;
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  const exits = [];
+  if (ux > 0.0001) exits.push((vw - cx + halfW) / ux);
+  if (ux < -0.0001) exits.push((cx + halfW) / -ux);
+  if (uy > 0.0001) exits.push((vh - cy + halfH) / uy);
+  if (uy < -0.0001) exits.push((cy + halfH) / -uy);
+  const justOutside = exits.length ? Math.min(...exits) : 0;
+  return Math.max(0, justOutside) * piece.distance;
+}
+
 export function playShatterCutscene(messageElement) {
   if (!messageElement) {
     throw new Error("playShatterCutscene: message element is required");
@@ -104,18 +148,13 @@ export function playShatterCutscene(messageElement) {
   messageBox.style.height = `${rect.height}px`;
   messageBox.style.setProperty("--tremble-amp", `${shatterCutscene.trembleAmplitudePx}px`);
   messageBox.style.setProperty("--tremble-ms", `${timing.trembleMs}ms`);
+  stage.style.setProperty("--shake-amp", `${shatterCutscene.shakeAmplitudePx}px`);
+  stage.style.setProperty("--shake-ms", `${timing.shakeMs}ms`);
 
   // Clone exactly the message bubble (same classes, same text) and pin it to
   // the original's measured box so it cannot move or resize when the page
   // behind it turns black.
-  const clone = messageElement.cloneNode(true);
-  clone.removeAttribute("id");
-  clone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
-  clone.classList.add("shatter-cutscene-clone");
-  clone.style.left = "0px";
-  clone.style.top = "0px";
-  clone.style.width = `${rect.width}px`;
-  clone.style.height = `${rect.height}px`;
+  const clone = createBubbleClone(messageElement, rect);
 
   const cracks = createCrackSvg();
   cracks.style.transitionDuration = `${timing.crackRevealMs}ms`;
@@ -175,13 +214,70 @@ export function playShatterCutscene(messageElement) {
     element: overlay,
     clone,
     cracks,
+    pieces: [],
+    shattered: false,
+    shatterDone: false,
     cancel,
     // Alias for the temporary test console command.
     restore: cancel,
   };
   activeCutscene = controller;
 
-  // --- Timeline (Stage 3) ------------------------------------------------
+  function shatterMessage() {
+    if (cancelled || controller.shattered) return;
+    controller.shattered = true;
+
+    // Swap the whole clone + crack overlay for the 3 clipped pieces in the same
+    // task, so there is no frame where the message is missing.
+    clone.remove();
+    cracks.remove();
+
+    const pieceEls = shatterCutscene.pieces.map((piece) => {
+      const el = createBubbleClone(messageElement, rect);
+      el.classList.add("shatter-cutscene-piece");
+      el.dataset.fragmentId = piece.id;
+      el.style.clipPath = piece.clipPath;
+      el.style.webkitClipPath = piece.clipPath;
+      el.style.transformOrigin = "center center";
+      el.style.willChange = "transform";
+      messageBox.append(el);
+      return { data: piece, el };
+    });
+    controller.pieces = pieceEls;
+
+    playShatterSound();
+
+    if (!reduceMotion) {
+      stage.classList.add("is-shaking");
+      schedule(timing.shakeMs, () => stage.classList.remove("is-shaking"));
+    }
+
+    // Give the browser the starting frame, then start each piece's flight.
+    void messageBox.offsetWidth;
+    let maxDuration = 0;
+    for (const piece of pieceEls) {
+      const { direction, rotation, durationMs } = piece.data;
+      const length = Math.hypot(direction.x, direction.y) || 1;
+      const distance = flightDistance(rect, piece.data);
+      const dx = (direction.x / length) * distance;
+      const dy = (direction.y / length) * distance;
+      piece.el.style.transition =
+        `transform ${durationMs}ms cubic-bezier(0.45, 0, 0.55, 1)`;
+      piece.el.style.transform = `translate(${dx}px, ${dy}px) rotate(${rotation}deg)`;
+      maxDuration = Math.max(maxDuration, durationMs);
+    }
+
+    // Once every piece has left the screen, remove them (and the empty message
+    // box) completely. Stage 5 continues from this point with the text screen.
+    schedule(maxDuration + 40, () => {
+      for (const piece of pieceEls) piece.el.remove();
+      messageBox.remove();
+      controller.pieces = [];
+      controller.shatterDone = true;
+    });
+  }
+
+  // --- Timeline ----------------------------------------------------------
   // 1. Impact hit-stop: freeze the flood immediately for a held-breath beat.
   setFloodPhysicsPaused(true);
   floodPaused = true;
@@ -211,13 +307,8 @@ export function playShatterCutscene(messageElement) {
         schedule(timing.trembleMs, () => messageBox.classList.remove("is-trembling"));
       }
 
-      // Stage 3 stops here: the cracked message stays on black until the
-      // console restores it. Stage 4 continues from this point.
-      schedule(timing.pauseMs, () => {
-        if (activeCutscene === controller) {
-          controller.pauseEnded = true;
-        }
-      });
+      // 5. Shatter: the message breaks into 3 pieces and they fly out.
+      schedule(timing.pauseMs, shatterMessage);
     });
   });
 
