@@ -89,11 +89,7 @@ export function createChatView({
     bubble.className = `chat-bubble chat-bubble--${type}`;
     bubble.textContent = message.text || "";
 
-    const time = document.createElement("span");
-    time.className = "chat-time";
-    time.textContent = message.time || "";
-
-    item.append(bubble, time);
+    item.append(bubble);
     return item;
   }
 
