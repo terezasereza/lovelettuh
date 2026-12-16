@@ -3,6 +3,23 @@ import { runEvent, stopActiveFlood } from "../data/events.js";
 import { introContent } from "../data/intro.js";
 
 const STORAGE_KEY = "lovelettuh:scene-state";
+const FRAGMENT_IDS = ["fragment-1", "fragment-2", "fragment-3"];
+
+function createDefaultFragments() {
+  return FRAGMENT_IDS.map((id) => ({ id, found: false }));
+}
+
+function normalizeFragments(saved) {
+  const found = new Set();
+  if (Array.isArray(saved)) {
+    for (const item of saved) {
+      if (item && typeof item.id === "string" && item.found === true) {
+        found.add(item.id);
+      }
+    }
+  }
+  return FRAGMENT_IDS.map((id) => ({ id, found: found.has(id) }));
+}
 
 const scenes = {
   intro: introScene,
@@ -83,6 +100,7 @@ function loadState() {
     flood1Done: false,
     flood2Done: false,
     shattered: false,
+    fragments: createDefaultFragments(),
     introProfile: createDefaultIntroProfile(),
   };
   try {
@@ -96,6 +114,7 @@ function loadState() {
       flood1Done: Boolean(saved.flood1Done),
       flood2Done: Boolean(saved.flood2Done),
       shattered: Boolean(saved.shattered),
+      fragments: normalizeFragments(saved.fragments),
       introProfile: normalizeIntroProfile(saved.introProfile),
     };
   } catch (error) {
@@ -136,6 +155,17 @@ export function updateSceneState(patch) {
     Object.assign(state, patch);
   }
   saveState();
+}
+
+export function setFragmentFound(id, found = true) {
+  // Accept both 1-3 and "fragment-1" style ids.
+  const fragmentId = `fragment-${String(id).replace(/^fragment-/, "")}`;
+  if (!state.fragments.some((slot) => slot.id === fragmentId)) return false;
+  state.fragments = state.fragments.map((slot) =>
+    slot.id === fragmentId ? { ...slot, found: Boolean(found) } : slot
+  );
+  saveState();
+  return true;
 }
 
 export function goToScene(name) {

@@ -31,4 +31,5 @@ export const placeholderMessages = [
   "Hey booty",
   "hey sexy",
   "looking good",
+  "damn you can stand on me",
 ];

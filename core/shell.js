@@ -3,7 +3,13 @@ import { createChatEngine } from "./chat-engine.js";
 import { createChatList } from "./screens/messages.js";
 import { createChatView } from "./screens/chat.js";
 import { createProfileView } from "./screens/profile.js";
-import { initSceneManager, leaveScene, getSceneState } from "./scene-manager.js";
+import {
+  initSceneManager,
+  leaveScene,
+  getSceneState,
+  updateSceneState,
+  setFragmentFound,
+} from "./scene-manager.js";
 import { runEvent } from "../data/events.js";
 import { introContent } from "../data/intro.js";
 
@@ -501,6 +507,10 @@ window.lovelettuh = {
       return activeChat ? activeChat.id : null;
     },
   },
+  // Scene/game progress helpers (handy for testing from the console).
+  getSceneState,
+  updateSceneState,
+  setFragmentFound,
 };
 
 // Scene routing (e.g. #/intro). Runs after the base UI is ready.
