@@ -7,27 +7,37 @@
   box-sizing: border-box;
 }
 
+/* Empty state: the same dashed bubble outline as the reply options, sized
+   exactly like the original Becky bubble. Found pieces paint over it. */
+.broken-message-outline {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 16px 7px 29px 38px;
+  border-image-slice: 27 12 48 63 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.broken-message[data-found-count="3"] .broken-message-outline {
+  display: none;
+}
+
 .broken-message-pieces {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 
 .broken-message-piece {
   position: absolute;
   inset: 0;
   pointer-events: none;
-}
-
-/* Missing fragment: dark cracked void in the shape of the missing piece. */
-.broken-message-piece.is-missing {
-  background-color: #2b2228;
-  background-image: repeating-linear-gradient(
-    45deg,
-    rgba(255, 255, 255, 0.06) 0,
-    rgba(255, 255, 255, 0.06) 2px,
-    transparent 2px,
-    transparent 11px
-  );
 }
 
 .broken-message-piece-clone {
@@ -59,11 +69,17 @@
   }
 }
 
-.broken-message-piece.is-found .broken-message-piece-outline {
-  display: none;
+/* Clip the crack lines to the bubble silhouette (same 9-slice as the bubble). */
+.broken-message-cracks-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  -webkit-mask-box-image-slice: 27 12 48 63 fill;
+  -webkit-mask-box-image-width: 16px 7px 29px 38px;
+  -webkit-mask-box-image-repeat: stretch;
 }
 
-.broken-message-piece-outline,
 .broken-message-cracks {
   position: absolute;
   inset: 0;
@@ -73,20 +89,22 @@
   pointer-events: none;
 }
 
-.broken-message-piece-outline {
-  display: block;
-}
-
-.broken-message-cracks {
-  z-index: 2;
-}
-
 .broken-message-cracks line {
   stroke: #1a1a1a;
   stroke-width: 1.25;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
   opacity: 0.75;
+}
+
+/* While the message is still a dashed "ghost", the cracks are dashed too and
+   match the pink dashed outline's color + thickness. */
+.broken-message:not([data-found-count="3"]) .broken-message-cracks line {
+  stroke: #EA999D;
+  stroke-width: 2.4;
+  stroke-dasharray: 4 4;
+  stroke-linecap: butt;
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

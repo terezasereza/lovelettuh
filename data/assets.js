@@ -69,4 +69,8 @@ export const assets = {
       { name: "short", src: "assets/chat-bubbles/Chatbubble-User-short.svg" },
     ],
   },
+  // Dashed "empty choice" bubble outlines (same style as the reply options).
+  chatBubbleOutlines: {
+    becky: "assets/chat-bubbles/Chatbubble-Becky-choice.svg",
+  },
 };

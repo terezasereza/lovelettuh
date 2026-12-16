@@ -1,11 +1,12 @@
 // The broken "becky-date" message shown in the chat. 3 fixed-size puzzle slots
 // in the original bubble's box: found fragments show their clipped piece of the
-// bubble + text, missing ones show a dark gap. Updates live when the central
-// fragment state changes.
+// bubble + text, while the rest sits inside a dashed choice-style outline.
+// Updates live when the central fragment state changes.
 
+import { assets } from "../../data/assets.js";
 import { shatterCutscene } from "../../data/shatter-cutscene.js";
 import { getSceneState } from "../scene-manager.js";
-import { getCrackSegments, polygonPoints } from "../shatter-geometry.js";
+import { getCrackSegments } from "../shatter-geometry.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -26,22 +27,12 @@ function createCracksOverlay() {
   return svg;
 }
 
-function createPieceOutline(piece) {
-  const points = polygonPoints(piece.clipPath);
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("class", "broken-message-piece-outline");
-  svg.setAttribute("viewBox", "0 0 100 100");
-  svg.setAttribute("preserveAspectRatio", "none");
-  svg.setAttribute("aria-hidden", "true");
-  const polygon = document.createElementNS(SVG_NS, "polygon");
-  polygon.setAttribute("points", points.map((p) => `${p.x},${p.y}`).join(" "));
-  polygon.setAttribute("fill", "none");
-  polygon.setAttribute("stroke", "#7b606d");
-  polygon.setAttribute("stroke-width", "1.25");
-  polygon.setAttribute("stroke-linejoin", "round");
-  polygon.setAttribute("vector-effect", "non-scaling-stroke");
-  svg.append(polygon);
-  return svg;
+function createDashedOutline() {
+  const outline = document.createElement("div");
+  outline.className = "broken-message-outline";
+  outline.setAttribute("aria-hidden", "true");
+  outline.style.borderImageSource = `url("${assets.chatBubbleOutlines.becky}")`;
+  return outline;
 }
 
 export function createBrokenMessage(bubbleElement) {
@@ -55,6 +46,8 @@ export function createBrokenMessage(bubbleElement) {
   root.style.width = `${width}px`;
   root.style.height = `${height}px`;
   root.setAttribute("role", "img");
+
+  root.append(createDashedOutline());
 
   const piecesLayer = document.createElement("div");
   piecesLayer.className = "broken-message-pieces";
@@ -84,13 +77,21 @@ export function createBrokenMessage(bubbleElement) {
     clone.style.height = `${height}px`;
     clone.style.margin = "0";
     slot.append(clone);
-
-    slot.append(createPieceOutline(piece));
     piecesLayer.append(slot);
     slots.set(piece.id, slot);
   }
 
-  root.append(createCracksOverlay());
+  // Mask the cracks with the actual bubble silhouette (9-sliced like the
+  // bubble itself), so they never stick out past the bubble/tail.
+  const cracksMask = document.createElement("div");
+  cracksMask.className = "broken-message-cracks-mask";
+  const maskUrl = new URL(assets.chatBubbles.becky[0].src, document.baseURI).href;
+  cracksMask.style.setProperty(
+    "-webkit-mask-box-image-source",
+    `url("${maskUrl}")`
+  );
+  cracksMask.append(createCracksOverlay());
+  root.append(cracksMask);
 
   function update(fragments) {
     const list = Array.isArray(fragments)
