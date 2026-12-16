@@ -62,25 +62,9 @@ export function createChatView({
   const history = document.createElement("ol");
   history.className = "chat-messages";
 
-  function getBubbleAsset(message) {
+  function getBubbleType(message) {
     const isMine = message.senderId === currentUserId;
-    const type = isMine ? "user" : message.senderId === "becky" ? "becky" : "man";
-    const text = (message.text || "").trim();
-    // Pick the smallest bubble PNG that fits comfortably. Short/long stay on
-    // one line; longer messages switch to the tall "big" PNG and wrap to 2 rows.
-    const size = text.length <= 12 ? "short" : text.length <= 26 ? "long" : "big";
-    const files = {
-      "becky-short": "Chatbubble-Becky-short.png",
-      "becky-long": "Chatbubble-Becky-long.png",
-      "becky-big": "Chatbubble-Becky-big.png",
-      "man-short": "Chatbubble-Man-short.png",
-      "man-long": "Chatbubble-Man-long.png",
-      "man-big": "Chatbubble-man-big.png",
-      "user-short": "Chatbubble-User-short.png",
-      "user-long": "Chatbubble-User-long.png",
-      "user-big": "Chatbubble-User-big.png",
-    };
-    return { type, size, file: files[`${type}-${size}`] };
+    return isMine ? "user" : message.senderId === "becky" ? "becky" : "man";
   }
 
   function createMessageElement(message) {
@@ -100,12 +84,10 @@ export function createChatView({
     if (message.key) item.dataset.messageKey = message.key;
 
     const bubble = document.createElement("p");
-    const { type, size, file } = getBubbleAsset(message);
-    bubble.className = `chat-bubble chat-bubble--${type} chat-bubble--${size}`;
+    const type = getBubbleType(message);
+    // SVG pixel-art bubble; sizing is driven by text + CSS (no PNG size buckets).
+    bubble.className = `chat-bubble chat-bubble--${type}`;
     bubble.textContent = message.text || "";
-    if (file) {
-      bubble.style.backgroundImage = `url("${assetBase}assets/chat-bubbles/${file}")`;
-    }
 
     const time = document.createElement("span");
     time.className = "chat-time";
@@ -135,7 +117,8 @@ export function createChatView({
       if (!isMine) {
         const typing = document.createElement("li");
         typing.className = "chat-message chat-message--theirs chat-typing";
-        typing.innerHTML = '<p class="chat-bubble chat-bubble--man chat-bubble--short chat-typing-bubble">...</p>';
+        const typingType = message.senderId === "becky" ? "becky" : "man";
+        typing.innerHTML = `<p class="chat-bubble chat-bubble--${typingType} chat-typing-bubble">...</p>`;
         history.append(typing);
         scrollToBottom();
         await wait(700);

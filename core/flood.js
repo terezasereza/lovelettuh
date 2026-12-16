@@ -310,19 +310,14 @@ export function startFlood(container, options = {}) {
   }
   Events.on(engine, "collisionStart", onCollisionStart);
 
-  function applyVariant(el, img, textEl, variant) {
+  function applyVariant(el, textEl, variant) {
     const width = variant.displayWidth;
     const height = variant.displayHeight || Math.round(width * (variant.imgHeight / variant.imgWidth));
     el.style.width = width + "px";
     el.style.height = height + "px";
-    if (variant.src) {
-      img.src = variant.src;
-      if (!img.isConnected) el.insertBefore(img, el.firstChild);
-      el.classList.remove("is-plain");
-    } else {
-      if (img.isConnected) img.remove();
-      el.classList.add("is-plain");
-    }
+    // The bubble graphic itself is supplied by the per-sender CSS class
+    // (same 9-sliced pixel art as the chat bubbles).
+    el.classList.toggle("is-plain", !variant.src);
     if (!textEl.isConnected) el.appendChild(textEl);
     return { width, height };
   }
@@ -338,14 +333,13 @@ export function startFlood(container, options = {}) {
 
     const text = special && special.text ? special.text : randomFrom(messages);
 
-    const el = document.createElement("div");
-    el.className = "message-bubble";
-    if (special) el.classList.add("is-special");
+    const senderKey = special && special.senderId === "becky" ? "becky"
+      : special && special.senderId === "user" ? "user"
+      : "man";
 
-    const img = document.createElement("img");
-    img.className = "bubble-img";
-    img.alt = "";
-    img.draggable = false;
+    const el = document.createElement("div");
+    el.className = `message-bubble message-bubble--${senderKey}`;
+    if (special) el.classList.add("is-special");
 
     const textEl = document.createElement("span");
     textEl.className = "bubble-text";
@@ -369,10 +363,10 @@ export function startFlood(container, options = {}) {
       null;
     const variants = senderVariants || (defaultVariants.length ? defaultVariants : [pickVariant(text, [])]);
     let chosen = variants[0];
-    let chosenSize = applyVariant(el, img, textEl, chosen);
+    let chosenSize = applyVariant(el, textEl, chosen);
     for (let i = 0; i < variants.length; i += 1) {
       chosen = variants[i];
-      chosenSize = applyVariant(el, img, textEl, chosen);
+      chosenSize = applyVariant(el, textEl, chosen);
       // A small tolerance avoids flip-flopping from subpixel rounding.
       const overflows =
         textEl.scrollHeight > textEl.clientHeight + 2 ||

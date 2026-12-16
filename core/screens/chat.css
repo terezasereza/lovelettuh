@@ -108,14 +108,22 @@
   align-self: flex-end;
 }
 
+/* Chat bubble drawn by 9-slicing the original pixel art (the 283x123
+   Chatbubble-*-short.svg traces) so the stepped/jagged corners and the
+   horizontal tail stay crisp while the flat middle stretches horizontally
+   to fit the text. Source slices (px): top 27 / right 12 / bottom 48 /
+   left 63, rendered at ~0.6x - the same scale as the flood bubbles, so a
+   short chat bubble is the same size as a flood bubble. Corners and the
+   tail never stretch; only the featureless middle does. */
 .chat-bubble {
-  margin: 0;
-  /* Padding is tuned per size/type below so text sits inside the PNG. */
-  padding: 16px 22px;
-  background-color: transparent;
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 100% 100%;
+  position: relative;
+  margin: 0 0 8px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 16px 7px 29px 38px;
+  border-image-slice: 27 12 48 63 fill;
+  border-image-repeat: stretch;
+  background: transparent;
   color: #1a1a1a;
   line-height: 1.35;
   overflow-wrap: break-word;
@@ -126,18 +134,32 @@
   justify-content: center;
   text-align: center;
   width: fit-content;
-  max-width: 100%;
+  /* Grows horizontally with the text, then wraps. No min-height: auto height
+     matches the flood bubble (~80px) and only grows when text wraps. */
+  max-width: min(420px, 100%);
+  min-width: 180px;
+  /* Top/bottom borders differ by 13px: the extra top padding re-centers the
+     text in the body. Left padding clears the tail side so text is centered
+     in the body, not in the full object. */
+  padding: 13px 2px 0 9px;
   white-space: normal;
+  overflow: visible;
+  image-rendering: pixelated;
 }
 
-.chat-bubble--short { max-width: min(180px, 100%); min-height: 64px; min-width: 96px; }
-.chat-bubble--long  { max-width: min(300px, 100%); min-height: 72px; min-width: 150px; }
-.chat-bubble--big   { max-width: min(270px, 100%); min-height: 118px; min-width: 180px; }
-
-/* Tail-side padding leaves room for the bubble tail in the PNG. */
-.chat-bubble--man,
-.chat-bubble--becky { padding: 18px 24px 18px 38px; }
-.chat-bubble--user  { padding: 18px 38px 18px 24px; }
+.chat-bubble--man {
+  border-image-source: url("../../assets/chat-bubbles/Chatbubble-Man-short.svg");
+}
+.chat-bubble--becky {
+  border-image-source: url("../../assets/chat-bubbles/Chatbubble-Becky-short.svg");
+}
+.chat-bubble--user {
+  border-image-source: url("../../assets/chat-bubbles/Chatbubble-User-short.svg");
+  /* Tail on the right: mirror the slice/border/padding. */
+  border-width: 16px 38px 29px 7px;
+  border-image-slice: 27 63 48 12 fill;
+  padding: 13px 9px 0 2px;
+}
 
 .chat-time {
   padding: 0 4px;

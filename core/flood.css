@@ -1,5 +1,10 @@
 /* Shared styles for physics flood bubbles (used by prototype and the game). */
 
+/* Flood bubbles use the exact same 9-sliced pixel art as the chat bubbles:
+   flat fill, stepped jagged corners, horizontal tail. Chat renders the slices
+   at 1:1 against the 283x123 source; the flood bubbles are 180px wide, so the
+   slices are rendered at ~0.6x (16/7/29/38) to keep the tail and corners the
+   same proportion of the bubble as in chat. */
 .message-bubble {
   position: absolute;
   left: 0;
@@ -7,10 +12,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 14px 12px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 16px 7px 29px 38px;
+  border-image-slice: 27 12 48 63 fill;
+  border-image-repeat: stretch;
+  /* Vertical padding = bottom border - top border, so the text centers in the
+     bubble box; the tail side gets the opposite border + 2px so the text
+     centers in the body (excluding the tail). */
+  padding: 13px 2px 0 9px;
   background: transparent;
-  border: 0;
-  color: #ffffff;
+  box-sizing: border-box;
+  color: #1a1a1a;
   font-size: 18px;
   line-height: 1.2;
   text-align: center;
@@ -22,39 +35,40 @@
   will-change: transform;
   /* Hidden until the first physics frame places it, to avoid a flash at (0,0). */
   visibility: hidden;
+  image-rendering: pixelated;
+}
+
+.message-bubble--man {
+  border-image-source: url("../assets/chat-bubbles/Chatbubble-Man-short.svg");
+}
+.message-bubble--becky {
+  border-image-source: url("../assets/chat-bubbles/Chatbubble-Becky-short.svg");
+}
+.message-bubble--user {
+  border-image-source: url("../assets/chat-bubbles/Chatbubble-User-short.svg");
+  border-width: 16px 38px 29px 7px;
+  border-image-slice: 27 63 48 12 fill;
+  padding: 13px 9px 0 2px;
 }
 
 .message-bubble.is-dragging {
   cursor: grabbing;
 }
 
-.bubble-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-  user-select: none;
-}
-
 .bubble-text {
   position: relative;
   z-index: 1;
   display: block;
-  padding: 2px 6px 8px;
   max-width: 100%;
   overflow-wrap: anywhere;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
 }
 
-/* Special (Becky) bubble uses its own pink asset (no CSS filter). */
-.message-bubble.is-special .bubble-text {
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(60, 0, 30, 0.25);
-}
-
+/* Fallback when no variants are configured for a sender. */
 .message-bubble.is-plain {
+  border: 0;
+  border-image: none;
+  padding: 10px 14px 12px;
   background: #7a7a7a;
   border-radius: 18px;
+  color: #fff;
 }

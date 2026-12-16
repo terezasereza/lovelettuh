@@ -41,17 +41,18 @@ export const assets = {
   tylerGay: "assets/tylergay.jpg",
   readReceipt: "assets/read-receipt.svg",
 
-  // Chat bubble graphics (physics/flood). Swappable per size.
+  // Chat bubble graphics (physics/flood). Swappable per size. SVG versions keep
+  // the pixel-art crisp at any display size.
   chatBubbles: {
     man: [
-      { name: "short", src: "assets/chat-bubbles/Chatbubble-Man-short.png", imgWidth: 283, imgHeight: 123, maxChars: 10, displayWidth: 180 },
-      { name: "long", src: "assets/chat-bubbles/Chatbubble-Man-long.png", imgWidth: 638, imgHeight: 123, maxChars: 28, displayWidth: 320 },
-      { name: "big", src: "assets/chat-bubbles/Chatbubble-man-big.png", imgWidth: 658, imgHeight: 242, maxChars: Infinity, displayWidth: 320 },
+      { name: "short", src: "assets/chat-bubbles/Chatbubble-Man-short.svg", imgWidth: 283, imgHeight: 123, maxChars: 10, displayWidth: 180 },
+      { name: "long", src: "assets/chat-bubbles/Chatbubble-Man-long.svg", imgWidth: 638, imgHeight: 123, maxChars: 28, displayWidth: 320 },
+      { name: "big", src: "assets/chat-bubbles/Chatbubble-man-big.svg", imgWidth: 658, imgHeight: 242, maxChars: Infinity, displayWidth: 320 },
     ],
     becky: [
-      { name: "short", src: "assets/chat-bubbles/Chatbubble-Becky-short.png", imgWidth: 283, imgHeight: 123, maxChars: 10, displayWidth: 180 },
-      { name: "long", src: "assets/chat-bubbles/Chatbubble-Becky-long.png", imgWidth: 638, imgHeight: 123, maxChars: 28, displayWidth: 320 },
-      { name: "big", src: "assets/chat-bubbles/Chatbubble-Becky-big.png", imgWidth: 658, imgHeight: 242, maxChars: Infinity, displayWidth: 320 },
+      { name: "short", src: "assets/chat-bubbles/Chatbubble-Becky-short.svg", imgWidth: 283, imgHeight: 123, maxChars: 10, displayWidth: 180 },
+      { name: "long", src: "assets/chat-bubbles/Chatbubble-Becky-long.svg", imgWidth: 638, imgHeight: 123, maxChars: 28, displayWidth: 320 },
+      { name: "big", src: "assets/chat-bubbles/Chatbubble-Becky-big.svg", imgWidth: 658, imgHeight: 242, maxChars: Infinity, displayWidth: 320 },
     ],
   },
 };
