@@ -197,14 +197,14 @@ export const conversations = [
       start: "m1-1",
       nodes: {
         "m1-1": {
-          messages: [{ senderId: "man1", text: "hey beautiful" }],
+          messages: [{ senderId: "man1", text: "hey gurl, let me take you surfing" }],
           choices: [
-            { id: "m1-a", text: "hi, who is this?", next: "m1-2" },
+            { id: "m1-a", text: "hi, oh that actually sounds fun!", next: "m1-2" },
             { id: "m1-b", text: "not interested", next: "m1-2" },
           ],
         },
         "m1-2": {
-          messages: [{ senderId: "man1", text: "you free tonight?" }],
+          messages: [{ senderId: "man1", text: "i'll teach you how to ride my stick ;)" }],
         },
       },
     },

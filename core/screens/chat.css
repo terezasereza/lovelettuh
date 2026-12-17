@@ -19,7 +19,6 @@
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  padding-top: calc(10px + env(safe-area-inset-top));
   border-bottom: 5px solid var(--divider, #1a1a1a);
   background: var(--surface, #fff);
 }
@@ -169,7 +168,6 @@
   /* Same background as the conversation, so the reply bubbles sit on the chat
      backdrop instead of a white bar. */
   background: var(--chat-bg);
-  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .chat-form {

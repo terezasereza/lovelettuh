@@ -17,10 +17,10 @@ export const inboxFlow = {
 
   tomDelayMs: 1500,
   // After closing Tom's chat, the second man appears after this short beat.
-  secondManDelayMs: 750,
+  secondManDelayMs: 500,
   // After closing the second man's chat, the rest arrive automatically and
   // faster each time: delay = start * speedup^step (clamped to the minimum).
-  manCascadeStartMs: 1000,
+  manCascadeStartMs: 500,
   manCascadeSpeedup: 0.78,
   manCascadeMinMs: 200,
   // Shake lead time after the last message arrives before the flood is due.

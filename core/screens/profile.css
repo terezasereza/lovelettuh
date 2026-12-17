@@ -46,7 +46,6 @@
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  padding-top: calc(10px + env(safe-area-inset-top));
   border-bottom: 2px solid var(--divider, #1a1a1a);
   background: var(--surface, #fff);
 }

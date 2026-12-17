@@ -172,8 +172,7 @@
   align-items: center;
   justify-content: center;
   gap: clamp(16px, 4vh, 28px);
-  padding: max(20px, env(safe-area-inset-top)) clamp(16px, 5vw, 28px)
-    max(20px, env(safe-area-inset-bottom));
+  padding: 20px clamp(16px, 5vw, 28px);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
@@ -242,8 +241,8 @@
 @media (max-height: 500px) {
   .shatter-cutscene-text-layer {
     gap: 12px;
-    padding-top: max(12px, env(safe-area-inset-top));
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    padding-top: 12px;
+    padding-bottom: 12px;
   }
 
   .shatter-cutscene-continue {
