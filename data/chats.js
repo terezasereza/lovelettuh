@@ -30,14 +30,14 @@ export const conversations = [
             { senderId: "tom", text: "what are you doing tonight" },
           ],
           choices: [
-            { id: "t1-a", text: "thanks! probably staying in", next: "t2" },
+            { id: "t1-a", text: "thanks! i'm at a bar right now", next: "t2" },
             { id: "t1-b", text: "who is this?", next: "t3" },
           ],
         },
         t2: {
-          messages: [{ senderId: "tom", text: "staying in alone? that's a crime" }],
+          messages: [{ senderId: "tom", text: "at a bar alone? that's a crime" }],
           choices: [
-            { id: "t2-a", text: "not alone, my cat is here", next: "t4" },
+            { id: "t2-a", text: "not alone, my friends are here", next: "t4" },
             { id: "t2-b", text: "i like my own company", next: "t4" },
           ],
         },
@@ -50,7 +50,7 @@ export const conversations = [
         },
         t4: {
           messages: [
-            { senderId: "tom", text: "ok but if you're bored i could come over and make you a drink" },
+            { senderId: "tom", text: "ok but which bar? i could come by and buy you a drink" },
           ],
           choices: [
             { id: "t4-a", text: "i'm good, thanks", next: "t6" },
