@@ -2,6 +2,7 @@
 // defined here in one place.
 import { startFlood } from "../core/flood.js";
 import { placeholderMessages } from "./messages.js";
+import { inboxFlow } from "./inbox.js";
 
 const SCENE_STATE_KEY = "lovelettuh:scene-state";
 function readSceneState() {
@@ -21,11 +22,243 @@ function writeSceneState(patch) {
     // ignore
   }
 }
+function refreshInbox() {
+  if (window.lovelettuh && typeof window.lovelettuh.refreshInbox === "function") {
+    window.lovelettuh.refreshInbox();
+  }
+}
 function updateCentralState(patch) {
   if (window.lovelettuh && typeof window.lovelettuh.updateSceneState === "function") {
     window.lovelettuh.updateSceneState(patch);
   } else {
     writeSceneState(patch);
+  }
+  refreshInbox();
+}
+
+function currentSceneState() {
+  if (window.lovelettuh && typeof window.lovelettuh.getSceneState === "function") {
+    return window.lovelettuh.getSceneState();
+  }
+  return readSceneState();
+}
+
+// --- Inbox arrival sequence -------------------------------------------------
+// After profile creation: Tom arrives after a delay. After the player closes
+// Tom's chat, one more man appears and the sequence waits. After the player
+// opens and closes that second man's chat, the rest arrive automatically and
+// faster each time. Once they are all in the inbox, the screen shakes and the
+// flood becomes due; it starts as soon as the inbox is actually visible.
+
+const inboxTimers = { tom: null, man: null, flood: null };
+
+function clearInboxTimer(name) {
+  if (inboxTimers[name]) {
+    clearTimeout(inboxTimers[name]);
+    inboxTimers[name] = null;
+  }
+}
+
+function clearInboxTimers() {
+  clearInboxTimer("tom");
+  clearInboxTimer("man");
+  clearInboxTimer("flood");
+}
+
+function scheduleTomReveal(delay) {
+  clearInboxTimer("tom");
+  inboxTimers.tom = setTimeout(() => {
+    inboxTimers.tom = null;
+    revealTom();
+  }, Math.max(0, delay));
+}
+
+function revealTom() {
+  const sceneState = currentSceneState();
+  if (!sceneState.inboxStarted || sceneState.flood1Done || sceneState.tomRevealed) return;
+  updateCentralState({ tomRevealed: true, tomRevealAt: 0 });
+}
+
+function scheduleSecondMan(delay) {
+  clearInboxTimer("man");
+  inboxTimers.man = setTimeout(() => {
+    inboxTimers.man = null;
+    revealSecondMan();
+  }, Math.max(0, delay));
+}
+
+function revealSecondMan() {
+  const sceneState = currentSceneState();
+  if (
+    !sceneState.inboxStarted ||
+    sceneState.flood1Done ||
+    !sceneState.tomChatClosed ||
+    sceneState.secondManClosed
+  ) {
+    return;
+  }
+  if ((Number(sceneState.menRevealed) || 0) >= 1) return;
+  updateCentralState({ menRevealed: 1 });
+}
+
+function scheduleNextMan(delay) {
+  clearInboxTimer("man");
+  inboxTimers.man = setTimeout(() => {
+    inboxTimers.man = null;
+    revealNextMan();
+  }, Math.max(0, delay));
+}
+
+// Delay before the next man in the automatic cascade. `revealed` is how many
+// of the other men are already in the inbox (1 = only the second man).
+function cascadeDelayFor(revealed) {
+  const step = Math.max(0, revealed - 1);
+  const delay =
+    inboxFlow.manCascadeStartMs * Math.pow(inboxFlow.manCascadeSpeedup, step);
+  return Math.max(inboxFlow.manCascadeMinMs, Math.round(delay));
+}
+
+function scheduleFloodCheck(delay) {
+  clearInboxTimer("flood");
+  inboxTimers.flood = setTimeout(() => {
+    inboxTimers.flood = null;
+    tryStartPendingFlood();
+  }, Math.max(0, delay));
+}
+
+function markFloodDue() {
+  updateCentralState({
+    floodPending: true,
+    floodDueAt: Date.now() + inboxFlow.floodShakeLeadMs,
+  });
+  scheduleFloodCheck(inboxFlow.floodShakeLeadMs);
+}
+
+function revealNextMan() {
+  const sceneState = currentSceneState();
+  if (
+    !sceneState.inboxStarted ||
+    sceneState.flood1Done ||
+    !sceneState.tomChatClosed ||
+    !sceneState.secondManClosed
+  ) {
+    return;
+  }
+
+  const total = inboxFlow.otherConversationIds.length;
+  const current = Math.min(Number(sceneState.menRevealed) || 0, total);
+  if (current >= total) return;
+
+  const next = current + 1;
+  if (next >= total) {
+    // Last man is in the inbox: screen shake starts and flood 1 becomes due
+    // after a few seconds.
+    updateCentralState({ menRevealed: next });
+    markFloodDue();
+  } else {
+    updateCentralState({ menRevealed: next });
+    scheduleNextMan(cascadeDelayFor(next));
+  }
+}
+
+function startInboxSequence(context = {}) {
+  const updateState = context.updateState || updateCentralState;
+  clearInboxTimers();
+  const now = Date.now();
+
+  updateState({
+    inboxStarted: true,
+    tomRevealed: false,
+    tomChatClosed: false,
+    secondManClosed: false,
+    menRevealed: 0,
+    floodPending: false,
+    floodDueAt: 0,
+    tomRevealAt: now + inboxFlow.tomDelayMs,
+  });
+
+  if (window.lovelettuh && typeof window.lovelettuh.showInbox === "function") {
+    window.lovelettuh.showInbox();
+  }
+  refreshInbox();
+  scheduleTomReveal(inboxFlow.tomDelayMs);
+}
+
+// Called by the shell when any conversation is closed.
+export function notifyChatClosed(conversationId) {
+  const sceneState = currentSceneState();
+  if (!sceneState.inboxStarted || sceneState.flood1Done) return;
+
+  if (conversationId === inboxFlow.tomConversationId) {
+    if (!sceneState.tomRevealed || sceneState.tomChatClosed) return;
+    updateCentralState({ tomChatClosed: true });
+    scheduleSecondMan(inboxFlow.secondManDelayMs);
+    return;
+  }
+
+  // Closing the second man's chat starts the accelerating cascade.
+  const secondManId = inboxFlow.otherConversationIds[0];
+  if (conversationId !== secondManId) return;
+  if (!sceneState.tomChatClosed || sceneState.secondManClosed) return;
+  if ((Number(sceneState.menRevealed) || 0) < 1) return;
+
+  updateCentralState({ secondManClosed: true });
+
+  const total = inboxFlow.otherConversationIds.length;
+  if (total <= 1) {
+    markFloodDue();
+  } else {
+    scheduleNextMan(cascadeDelayFor(1));
+  }
+}
+
+// Starts flood 1 if it is due and the player is looking at the inbox.
+export function tryStartPendingFlood() {
+  const sceneState = currentSceneState();
+  if (!sceneState.inboxStarted || !sceneState.floodPending || sceneState.flood1Done) {
+    return false;
+  }
+  if (Date.now() < (Number(sceneState.floodDueAt) || 0)) return false;
+
+  const inboxVisible =
+    window.lovelettuh &&
+    typeof window.lovelettuh.isInboxVisible === "function" &&
+    window.lovelettuh.isInboxVisible();
+  if (!inboxVisible) return false;
+
+  clearInboxTimer("flood");
+  updateCentralState({ floodPending: false, floodDueAt: 0 });
+  runEvent("flood1", { state: currentSceneState(), updateState: updateCentralState });
+  return true;
+}
+
+// Resumes the inbox sequence after a reload.
+export function resumeInboxFlow() {
+  const sceneState = currentSceneState();
+  if (!sceneState.inboxStarted || sceneState.flood1Done) return;
+
+  const total = inboxFlow.otherConversationIds.length;
+
+  const revealed = Math.min(Number(sceneState.menRevealed) || 0, total);
+
+  if (!sceneState.tomRevealed) {
+    const dueAt = Number(sceneState.tomRevealAt) || Date.now();
+    scheduleTomReveal(Math.max(0, dueAt - Date.now()));
+  } else if (!sceneState.tomChatClosed) {
+    // Waiting for the player to open and close Tom's chat; the shell notifies
+    // us via notifyChatClosed() when that happens.
+  } else if (revealed < 1) {
+    scheduleSecondMan(inboxFlow.secondManDelayMs);
+  } else if (!sceneState.secondManClosed) {
+    // Waiting for the player to open and close the second man's chat.
+  } else if (revealed < total) {
+    scheduleNextMan(cascadeDelayFor(revealed));
+  } else if (!sceneState.floodPending) {
+    markFloodDue();
+  } else {
+    const dueAt = Number(sceneState.floodDueAt) || 0;
+    if (dueAt > Date.now()) scheduleFloodCheck(dueAt - Date.now());
+    else tryStartPendingFlood();
   }
 }
 
@@ -60,9 +293,13 @@ function resolveChatContext(context) {
 
 export function runEvent(name, context = {}) {
   const events = {
+    startInbox() {
+      startInboxSequence(context);
+    },
+
     flood1() {
-      const sceneState = context.state;
-      const updateState = context.updateState || (() => {});
+      const sceneState = context.state || currentSceneState();
+      const updateState = context.updateState || updateCentralState;
 
       // If flood 1 already happened, don't start it again: go to Becky's chat.
       if (sceneState && sceneState.flood1Done) {
@@ -203,6 +440,10 @@ export function runEvent(name, context = {}) {
       function triggerCutscene() {
         if (triggered) return;
         triggered = true;
+        // Impact: the flood 2 screen shake stops immediately (no fade).
+        if (window.lovelettuh && typeof window.lovelettuh.stopShakeInstantly === "function") {
+          window.lovelettuh.stopShakeInstantly();
+        }
         if (targetBody && activeFlood) {
           window.Matter.World.remove(activeFlood.world, targetBody);
           targetBody = null;

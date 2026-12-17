@@ -395,6 +395,25 @@ body {
   opacity: 0;
 }
 
+/* Screen shake before and during flood 1. The offset comes from CSS variables
+   updated by shell.js so the shake can fade out smoothly after tapping the
+   pink bubble. Applied to both the app frame and the flood overlay. */
+body.is-shaking {
+  overflow: hidden;
+}
+body.is-shaking .app,
+body.is-shaking .flood-layer {
+  transform: translate3d(var(--screen-shake-x, 0px), var(--screen-shake-y, 0px), 0)
+    rotate(var(--screen-shake-rot, 0deg));
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.is-shaking .app,
+  body.is-shaking .flood-layer {
+    transform: none;
+  }
+}
+
 .flood-play-area {
   position: absolute;
   inset: 0;

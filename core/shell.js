@@ -10,7 +10,13 @@ import {
   updateSceneState,
   setFragmentFound,
 } from "./scene-manager.js";
-import { runEvent } from "../data/events.js";
+import {
+  runEvent,
+  notifyChatClosed,
+  tryStartPendingFlood,
+  resumeInboxFlow,
+} from "../data/events.js";
+import { inboxFlow } from "../data/inbox.js";
 import { introContent } from "../data/intro.js";
 import {
   playShatterCutscene,
@@ -225,6 +231,9 @@ function showTab(tabId) {
       button.removeAttribute("aria-current");
     }
   });
+
+  // Flood 1 waits until it is due AND the inbox is actually visible.
+  tryStartPendingFlood();
 }
 
 tabButtons.forEach((button) => {
@@ -379,6 +388,153 @@ function displayTime() {
   }
 }
 
+// Which chats are unlocked in the inbox. Before the post-intro sequence
+// starts (or once flood 1 is done), everything is visible so old saves and
+// dev testing keep working.
+function isConversationVisible(conversationId) {
+  const sceneState = getSceneState();
+  if (sceneState.flood1Done) return true;
+  if (!sceneState.inboxStarted) return true;
+
+  if (conversationId === inboxFlow.beckyConversationId) return false;
+  if (conversationId === inboxFlow.tomConversationId) {
+    return Boolean(sceneState.tomRevealed);
+  }
+
+  const index = inboxFlow.otherConversationIds.indexOf(conversationId);
+  if (index === -1) return true;
+  return (
+    Boolean(sceneState.tomChatClosed) &&
+    index < (Number(sceneState.menRevealed) || 0)
+  );
+}
+
+// Shared screen shake controller.
+// - Flood 1: starts at full strength when every guy is in the inbox and fades
+//   out smoothly after the pink bubble is tapped (flood1Done).
+// - Flood 2: ramps from a low intensity to full strength between Becky's
+//   "let me find the address" message and the shattering date message, then
+//   stops instantly on impact.
+const SHAKE_FADE_TAU_MS = 130;
+const SHAKE_RAMP_MIN = 0.15;
+let flood1ShakeOn = false;
+let shakeRamp = null; // { startTs, durationMs, startAmount, holdAtMax }
+let shakeAmount = 0;
+let shakeRaf = null;
+let shakeLastTs = 0;
+const shakeRoot = document.documentElement;
+
+function resetShakeVars() {
+  shakeRoot.style.setProperty("--screen-shake-x", "0px");
+  shakeRoot.style.setProperty("--screen-shake-y", "0px");
+  shakeRoot.style.setProperty("--screen-shake-rot", "0deg");
+}
+
+function stopShakeLoop() {
+  if (shakeRaf !== null) {
+    cancelAnimationFrame(shakeRaf);
+    shakeRaf = null;
+  }
+  shakeAmount = 0;
+  document.body.classList.remove("is-shaking");
+  resetShakeVars();
+}
+
+function shakeFrame(ts) {
+  if (!document.body.classList.contains("is-shaking")) {
+    stopShakeLoop();
+    return;
+  }
+
+  if (shakeRamp) {
+    if (shakeRamp.holdAtMax) {
+      shakeAmount = 1;
+    } else {
+      const progress =
+        shakeRamp.durationMs <= 0
+          ? 1
+          : Math.min(1, Math.max(0, (ts - shakeRamp.startTs) / shakeRamp.durationMs));
+      shakeAmount =
+        shakeRamp.startAmount + (1 - shakeRamp.startAmount) * progress;
+      if (progress >= 1) shakeRamp.holdAtMax = true;
+    }
+  } else if (flood1ShakeOn) {
+    shakeAmount = 1;
+  } else {
+    const dt = Math.min(50, Math.max(0, ts - shakeLastTs));
+    shakeAmount *= Math.exp(-dt / SHAKE_FADE_TAU_MS);
+    if (shakeAmount < 0.01) {
+      stopShakeLoop();
+      return;
+    }
+  }
+  shakeLastTs = ts;
+
+  const t = ts / 1000;
+  const x = Math.sin(t * 46) * 4 * shakeAmount;
+  const y = Math.cos(t * 38) * 2.5 * shakeAmount;
+  const rot = Math.sin(t * 52) * 0.35 * shakeAmount;
+  shakeRoot.style.setProperty("--screen-shake-x", `${x.toFixed(2)}px`);
+  shakeRoot.style.setProperty("--screen-shake-y", `${y.toFixed(2)}px`);
+  shakeRoot.style.setProperty("--screen-shake-rot", `${rot.toFixed(3)}deg`);
+
+  shakeRaf = requestAnimationFrame(shakeFrame);
+}
+
+function startShakeLoop() {
+  if (shakeRaf === null) {
+    shakeLastTs = performance.now();
+    shakeRaf = requestAnimationFrame(shakeFrame);
+  }
+  document.body.classList.add("is-shaking");
+}
+
+function startShakeRamp(durationMs, minAmount = SHAKE_RAMP_MIN) {
+  const startAmount = Math.min(1, Math.max(0, Number(minAmount) || 0));
+  shakeRamp = {
+    startTs: performance.now(),
+    durationMs: Math.max(0, Number(durationMs) || 0),
+    startAmount,
+    holdAtMax: false,
+  };
+  shakeAmount = startAmount;
+  resetShakeVars();
+  startShakeLoop();
+}
+
+function finishShakeRamp() {
+  if (!shakeRamp) return;
+  shakeRamp.holdAtMax = true;
+  shakeAmount = 1;
+}
+
+function stopShakeInstantly() {
+  shakeRamp = null;
+  stopShakeLoop();
+}
+
+function syncScreenShake() {
+  const sceneState = getSceneState();
+  const total = inboxFlow.otherConversationIds.length;
+  const active =
+    Boolean(sceneState.inboxStarted) &&
+    !sceneState.flood1Done &&
+    (Number(sceneState.menRevealed) || 0) >= total;
+
+  if (active) {
+    if (!flood1ShakeOn) {
+      flood1ShakeOn = true;
+      shakeAmount = 1;
+      resetShakeVars();
+      startShakeLoop();
+    }
+  } else if (flood1ShakeOn) {
+    // Keep the loop running for a moment so the remaining shake fades out.
+    flood1ShakeOn = false;
+    startShakeLoop();
+  }
+}
+
 const chatList = createChatList({
   conversations: story.conversations || [],
   users: story.users,
@@ -386,18 +542,23 @@ const chatList = createChatList({
   currentUserId: story.currentUserId,
   state,
   onOpen: (conversationId) => openConversation(conversationId),
+  isConversationVisible,
 });
 messagesScreen.replaceChildren(chatList.element);
 
 function closeConversation({ updateHistory = true } = {}) {
   if (!activeChat) return;
+  const closedId = activeChat.id;
   if (typeof activeChat.view.destroy === "function") activeChat.view.destroy();
   activeChat.view.element.classList.remove("is-active");
   activeChat.view.element.remove();
   activeChat = null;
   app.classList.remove("is-chat-open");
+  chatList.render();
   chatList.element.hidden = false;
   if (updateHistory && history.state && history.state.chatId) history.back();
+  notifyChatClosed(closedId);
+  tryStartPendingFlood();
 }
 
 function openConversation(conversationId, { pushHistory = true } = {}) {
@@ -458,6 +619,19 @@ function openConversation(conversationId, { pushHistory = true } = {}) {
     onBack: closeConversation,
     onChoose,
     onOpenProfile: () => openChatProfile(conversation.withUserId),
+    onMessageShown(message, info = {}) {
+      const key = message && message.key;
+      if (key === "becky-address-hint") {
+        const timeline = Array.isArray(info.timeline) ? info.timeline : [];
+        const startAt = Number(info.shownAtMs) || 0;
+        const target = timeline.find(
+          (entry) => entry.message && entry.message.key === "becky-date"
+        );
+        startShakeRamp(target ? Math.max(0, target.shownAtMs - startAt) : 0);
+      } else if (key === "becky-date") {
+        finishShakeRamp();
+      }
+    },
     onDraftToggle(open) {
       state.draftOpen[conversation.id] = open;
       saveState();
@@ -535,9 +709,31 @@ function openConversationFromEvent(conversationId) {
   openConversation(conversationId, { pushHistory: true });
 }
 
+// True only when the player is looking at the inbox itself: Chats tab active,
+// no chat open, no profile sheet, no scene overlay.
+function isInboxVisible() {
+  const sceneLayer = document.getElementById("scene-layer");
+  if (sceneLayer && !sceneLayer.hidden) return false;
+  return state.tab === "messages" && !activeChat && profileStack.length === 1;
+}
+
+function showInbox() {
+  closeAllProfiles();
+  if (activeChat) closeConversation({ updateHistory: false });
+  showTab("messages");
+}
+
 // Small hook for scripted events (flood -> open chat, etc.).
 window.lovelettuh = {
   openConversation: openConversationFromEvent,
+  refreshInbox() {
+    chatList.render();
+    syncScreenShake();
+    tryStartPendingFlood();
+  },
+  isInboxVisible,
+  showInbox,
+  stopShakeInstantly,
   chatContext: {
     getActiveChatView() {
       return activeChat ? activeChat.view : null;
@@ -568,5 +764,9 @@ const savedSceneState = getSceneState();
 if (savedSceneState.shattered && !savedSceneState.shatterCutsceneDone) {
   resumeShatterTextScreen();
 }
+
+// Resume the inbox arrival sequence after a reload at any stage.
+syncScreenShake();
+resumeInboxFlow();
 
 

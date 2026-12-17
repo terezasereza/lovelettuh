@@ -101,6 +101,15 @@ function loadState() {
     flood2Done: false,
     shattered: false,
     shatterCutsceneDone: false,
+    // Inbox arrival sequence after profile creation.
+    inboxStarted: false,
+    tomRevealed: false,
+    tomChatClosed: false,
+    secondManClosed: false,
+    menRevealed: 0,
+    floodPending: false,
+    floodDueAt: 0,
+    tomRevealAt: 0,
     fragments: createDefaultFragments(),
     introProfile: createDefaultIntroProfile(),
   };
@@ -116,6 +125,16 @@ function loadState() {
       flood2Done: Boolean(saved.flood2Done),
       shattered: Boolean(saved.shattered),
       shatterCutsceneDone: Boolean(saved.shattered) && Boolean(saved.shatterCutsceneDone),
+      inboxStarted: Boolean(saved.inboxStarted),
+      tomRevealed: Boolean(saved.tomRevealed),
+      tomChatClosed: Boolean(saved.tomChatClosed),
+      secondManClosed: Boolean(saved.secondManClosed),
+      menRevealed: Number.isFinite(Number(saved.menRevealed))
+        ? Math.max(0, Math.round(Number(saved.menRevealed)))
+        : 0,
+      floodPending: !saved.flood1Done && Boolean(saved.floodPending),
+      floodDueAt: Number.isFinite(Number(saved.floodDueAt)) ? Number(saved.floodDueAt) : 0,
+      tomRevealAt: Number.isFinite(Number(saved.tomRevealAt)) ? Number(saved.tomRevealAt) : 0,
       fragments: normalizeFragments(saved.fragments),
       introProfile: normalizeIntroProfile(saved.introProfile),
     };

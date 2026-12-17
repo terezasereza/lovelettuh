@@ -500,21 +500,22 @@ function renderFinal({ layer, updateState, runEvent }) {
   const startBtn = el("button", "scene-button scene-button--primary", introContent.finalButton);
   startBtn.type = "button";
   startBtn.addEventListener("click", () => {
-    // Point of no return: mark intro done, then start the flood.
+    // Point of no return: mark intro done, then let Tom's message arrive
+    // after a short delay (the flood comes later, see data/events.js).
     // Clear the hash so a reload doesn't re-enter the intro route, and clear
     // scene state so reload doesn't try to restore the intro scene.
     updateState({ introDone: true, scene: null, introProfile: { introPage: "final" } });
     if (location.hash === "#/intro") {
       history.replaceState(history.state, "", location.pathname + location.search);
     }
-    // Hide the scene layer before the flood appears (flood sits above it).
+    // Hide the scene layer so the app inbox is visible.
     const sceneLayer = document.getElementById("scene-layer");
     if (sceneLayer) {
       sceneLayer.hidden = true;
       sceneLayer.replaceChildren();
       delete sceneLayer.dataset.scene;
     }
-    runEvent("flood1");
+    runEvent("startInbox");
   });
 
   actions.append(startBtn);

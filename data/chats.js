@@ -165,7 +165,11 @@ export const conversations = [
         "becky-plan": {
           messages: [
             { senderId: "becky", text: "Awesome!" },
-            { senderId: "becky", text: "I have one place in mind, let me find the address" },
+            {
+              senderId: "becky",
+              key: "becky-address-hint",
+              text: "I have one place in mind, let me find the address",
+            },
             {
               senderId: "becky",
               text: "Soo, this place is a nice queer bar that I love, they serve cocktails and have good music!",

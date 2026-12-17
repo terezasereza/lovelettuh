@@ -21,6 +21,7 @@ export function createChatView({
   onChoose = null,
   onDraftToggle,
   onOpenProfile = null,
+  onMessageShown = null,
 }) {
   const view = document.createElement("div");
   view.className = "chat-view";
@@ -121,9 +122,22 @@ export function createChatView({
   }
 
   async function appendMessagesAnimated(list) {
+    // Timeline (ms from now) of when each message will become visible, using
+    // the exact same delays as the reveal loop below. Callbacks can use this
+    // to ramp effects across messages (e.g. the flood 2 screen shake).
+    let offset = 0;
+    const timeline = list.map((message) => {
+      const isMine = message.senderId === currentUserId;
+      if (!isMine) offset += typingDelayForText(message.text);
+      const entry = { message, shownAtMs: offset };
+      if (!isMine) offset += 250;
+      return entry;
+    });
+
     // Show the player's own message immediately, then reveal the other
     // person's messages one by one after a length-based typing indicator.
-    for (const message of list) {
+    for (let index = 0; index < list.length; index++) {
+      const message = list[index];
       const isMine = message.senderId === currentUserId;
       if (!isMine) {
         const typing = document.createElement("li");
@@ -137,6 +151,12 @@ export function createChatView({
       }
       history.append(createMessageElement(message));
       scrollToBottom();
+      if (typeof onMessageShown === "function") {
+        onMessageShown(message, {
+          shownAtMs: timeline[index].shownAtMs,
+          timeline,
+        });
+      }
       if (!isMine) await wait(250);
     }
   }

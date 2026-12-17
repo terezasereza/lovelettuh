@@ -4,7 +4,15 @@
 import { createAvatar } from "../components/avatar.js";
 import { previewChat } from "../chat-engine.js";
 
-export function createChatList({ conversations, users, assetBase, currentUserId, state, onOpen }) {
+export function createChatList({
+  conversations,
+  users,
+  assetBase,
+  currentUserId,
+  state,
+  onOpen,
+  isConversationVisible = () => true,
+}) {
   const list = document.createElement("div");
   list.className = "chat-list";
 
@@ -33,6 +41,7 @@ export function createChatList({ conversations, users, assetBase, currentUserId,
   function render() {
     list.replaceChildren();
     for (const conversation of conversations) {
+      if (!isConversationVisible(conversation.id)) continue;
       const user = users[conversation.withUserId] || { name: "Unknown" };
       const last = lastMessage(conversation);
 
