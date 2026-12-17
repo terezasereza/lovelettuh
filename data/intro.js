@@ -65,7 +65,7 @@ export const introContent = {
 
   // Screen E: real images that already exist in assets/alice-photos/.
   // The player picks exactly this many for the profile.
-  picturePickCount: 2,
+  picturePickCount: 3,
   pictures: [
     {
       id: "alice1",

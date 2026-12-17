@@ -30,19 +30,36 @@ function resolveStoryFromIntro(base) {
   if (profile) {
     const name = typeof profile.username === "string" ? profile.username.trim() : "";
     const chosen = Array.isArray(profile.chosenPictures) ? profile.chosenPictures : [];
-    const hasIntroAnswers = Boolean(sceneState.introDone) || Boolean(name) || chosen.length > 0;
+    const ornament = typeof profile.ornament === "string" ? profile.ornament.trim() : "";
+    const hasIntroAnswers =
+      Boolean(sceneState.introDone) ||
+      Boolean(name) ||
+      Boolean(profile.movie) ||
+      Boolean(profile.music) ||
+      Boolean(ornament) ||
+      chosen.length > 0;
 
     if (hasIntroAnswers) {
       if (name) alice.name = name;
       if (Number.isFinite(Number(profile.age))) alice.age = Number(profile.age);
-      // Gender is a fixed choice; keep data-driven label.
+      // Gender and sexuality are fixed choices; keep data-driven labels.
       alice.sex = introContent.gender.display;
+      alice.sexuality = introContent.sexuality.display;
       // The avatar is fixed in data (not player-chosen).
       if (introContent.fixedAvatar) alice.avatar = introContent.fixedAvatar;
 
       const byId = new Map(introContent.pictures.map((p) => [p.id, p.src]));
       const photos = chosen.map((id) => byId.get(id)).filter(Boolean);
       if (photos.length) alice.photos = photos;
+
+      // Favorites picked during profile creation, as display-ready label/value pairs.
+      const favorites = [];
+      const movie = introContent.movie.options.find((option) => option.id === profile.movie);
+      if (movie) favorites.push({ label: introContent.movie.label, value: movie.label });
+      const music = introContent.music.options.find((option) => option.id === profile.music);
+      if (music) favorites.push({ label: introContent.music.label, value: music.label });
+      if (ornament) favorites.push({ label: introContent.ornament.label, value: ornament });
+      if (favorites.length) alice.favorites = favorites;
     }
   }
 
@@ -217,7 +234,8 @@ profileScreen.replaceChildren(ownProfile.element);
 
 function refreshOwnProfileFromIntro() {
   const fresh = resolveStoryFromIntro(baseStory);
-  Object.assign(story.users.alice, fresh.users.alice);
+  // Replace rather than merge so old answers don't linger after a replay.
+  story.users.alice = fresh.users.alice;
   // Rebuild the bottom "my profile" sheet so it reflects intro answers.
   // Only safe/simple when we're on the own profile (no other profile stacked).
   if (profileStack.length === 1 && currentProfile().userId === story.currentUserId) {

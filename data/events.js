@@ -214,9 +214,18 @@ export function runEvent(name, context = {}) {
           return;
         }
         playCutscene(targetBubble, {
+          // Clear the flood and swap in the broken-message ghost while the
+          // black overlay is still fully opaque, so nothing pops in or shows
+          // through during the fade back to the chat.
+          onBeforeReturn() {
+            stopActiveFlood();
+            if (chatView && typeof chatView.showBrokenMessage === "function") {
+              chatView.showBrokenMessage("becky-date");
+            }
+          },
           onFinished() {
-            // Cutscene fully returned: remove the flood completely, keep chat usable
-            // and replace the shattered message with a temporary empty spot.
+            // Cutscene fully returned: keep chat usable and replace the shattered
+            // message with the 3-slot broken message.
             stopActiveFlood();
             updateCentralState({ flood2Done: true });
             if (chatView && typeof chatView.showBrokenMessage === "function") {

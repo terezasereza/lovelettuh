@@ -76,6 +76,7 @@ export function createProfileView({
 
   const facts = [];
   if (text(user.sex)) facts.push(text(user.sex));
+  if (text(user.sexuality)) facts.push(text(user.sexuality));
 
   const occupation = occupationLabel(user.occupation);
   if (occupation) facts.push(occupation);
@@ -99,6 +100,37 @@ export function createProfileView({
   }
 
   scroll.append(info);
+
+  // Optional favorites (the profile-creation answers for Alice).
+  const favorites = Array.isArray(user.favorites)
+    ? user.favorites.filter(
+        (entry) => entry && text(entry.label) && text(entry.value)
+      )
+    : [];
+  if (favorites.length) {
+    const section = document.createElement("section");
+    section.className = "profile-favorites";
+
+    const title = document.createElement("h3");
+    title.className = "profile-section-title";
+    title.textContent = "Favorites";
+
+    const list = document.createElement("ul");
+    list.className = "profile-favorites-list";
+    for (const entry of favorites) {
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      label.className = "profile-favorite-label";
+      label.textContent = `${text(entry.label)}:`;
+      const value = document.createElement("span");
+      value.textContent = text(entry.value);
+      item.append(label, value);
+      list.append(item);
+    }
+
+    section.append(title, list);
+    scroll.append(section);
+  }
 
   // Only render an About block when the character actually has text.
   const aboutText = text(user.about);

@@ -383,6 +383,11 @@ export function playShatterCutscene(messageElement, options = {}) {
     finishing = true;
     controller.finishing = true;
     continueButton.disabled = true;
+
+    // Let the caller clear anything that must not be revealed (e.g. the flood)
+    // while the overlay is still fully opaque, before the fade starts.
+    if (typeof options.onBeforeReturn === "function") options.onBeforeReturn(controller);
+
     updateSceneState({ shatterCutsceneDone: true });
 
     // Fade the whole black + text screen away to reveal the chat underneath.
@@ -570,6 +575,7 @@ export function resumeShatterTextScreen(options = {}) {
     finishing = true;
     controller.finishing = true;
     continueButton.disabled = true;
+    if (typeof options.onBeforeReturn === "function") options.onBeforeReturn(controller);
     updateSceneState({ shatterCutsceneDone: true });
 
     overlay.style.transition = `opacity ${timing.returnMs}ms ease`;
