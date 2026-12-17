@@ -135,4 +135,27 @@ export const characters = {
     avatar: assets.man7Pfp,
     photos: assets.man7Photos,
   },
+  // These two reuse Tom's profile picture for now.
+  man8: {
+    name: "Dylan",
+    age: 28,
+    sex: "Man",
+    location: "Utrecht",
+    distanceMiles: 1.2,
+    occupation: { type: "work", text: "Barista" },
+    about: "coffee first, questions later",
+    avatar: assets.tomPfp,
+    photos: assets.tomPhotos,
+  },
+  man9: {
+    name: "Victor",
+    age: 32,
+    sex: "Man",
+    location: "Rotterdam",
+    distanceMiles: 7.5,
+    occupation: { type: "work", text: "DJ" },
+    about: "i only listen to my own mixes",
+    avatar: assets.tomPfp,
+    photos: assets.tomPhotos,
+  },
 };

@@ -343,7 +343,7 @@ export function runEvent(name, context = {}) {
         floodSpawnSpread: 600,
         specialBubbles: [
           {
-            text: "hey... are you there? \u{1F497}",
+            text: "hi, im becky!:)",
             senderId: "becky",
             spawnIndex: 50, // spawns mid-flood so plenty of messages land on top and bury it
             tappable: true,

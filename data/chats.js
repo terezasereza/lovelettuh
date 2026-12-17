@@ -78,7 +78,7 @@ export const conversations = [
       nodes: {
         "becky-start": {
           messages: [
-            { senderId: "becky", text: "hi im Becky!" },
+            { senderId: "becky", text: "hi, im Becky!:)" },
             { senderId: "becky", text: "I also like {favoriteMovie}! Haha :D" },
           ],
           choices: [
@@ -329,6 +329,44 @@ export const conversations = [
         },
         "m7-2": {
           messages: [{ senderId: "man7", text: "I never do this but…" }],
+        },
+      },
+    },
+  },
+  {
+    id: "man8-chat",
+    withUserId: "man8",
+    script: {
+      start: "m8-1",
+      nodes: {
+        "m8-1": {
+          messages: [{ senderId: "man8", text: "you're gorgeous" }],
+          choices: [
+            { id: "m8-a", text: "who is this?", next: "m8-2" },
+            { id: "m8-b", text: "thanks?", next: "m8-2" },
+          ],
+        },
+        "m8-2": {
+          messages: [{ senderId: "man8", text: "send pics?" }],
+        },
+      },
+    },
+  },
+  {
+    id: "man9-chat",
+    withUserId: "man9",
+    script: {
+      start: "m9-1",
+      nodes: {
+        "m9-1": {
+          messages: [{ senderId: "man9", text: "hey sexy" }],
+          choices: [
+            { id: "m9-a", text: "do i know you?", next: "m9-2" },
+            { id: "m9-b", text: "not interested", next: "m9-2" },
+          ],
+        },
+        "m9-2": {
+          messages: [{ senderId: "man9", text: "your loss" }],
         },
       },
     },
