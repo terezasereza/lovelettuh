@@ -1,7 +1,7 @@
 ﻿// Intro/profile-creation content. Screen code reads from here; no story text
 // or option lists are hardcoded in UI files.
 export const introContent = {
-  appName: "wanna (find) love",
+  appName: "wanna find love?",
   tagline: "Everyone can find their love here!!",
 
   // Screen A: intro cutscene frames, played in filename order.

@@ -3,7 +3,7 @@
 Goal: replace the current placeholder intro (text + "Continue" button) with the
 real opening of the game:
 1. A text-only description of the cutscene (the cutscene itself comes later).
-2. The profile creation flow of the dating app ("Wanna (find) love").
+2. The profile creation flow of the dating app ("Wanna find love?").
 3. A final screen whose button starts Flood 1 (see PLAN-flood-integration.md).
 
 Read NOTES.md first. Work one stage at a time. After each stage: test on a real
@@ -44,11 +44,11 @@ Plain text, shown as a short sequence of lines/paragraphs with a "Continue"
 button at the end:
 - Alice walks into the bar in a nice dress and sits down at the bar table.
 - She looks around and sees a lot of couples. She sighs.
-- Then she notices a QR code near the bar. It says: "wanna (find) love?"
+- Then she notices a QR code near the bar. It says: "wanna find love?"
 She scans it. (-> Continue)
 
 ### B. Logo/welcome screen
-- Placeholder logo: the app name "wanna (find) love" as styled text.
+- Placeholder logo: the app name "wanna find love?" as styled text.
 - Tagline: "Everyone can find their love here!!"
 - A "Create profile" button.
 
