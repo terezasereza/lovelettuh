@@ -128,6 +128,33 @@ body {
   font-family: var(--font-app);
 }
 
+/* Intro/profile creation uses the cutscene's pink backdrop. */
+.scene-layer[data-scene="intro"] {
+  --accent: #ff2b5c;
+  background: #ffcdcd;
+}
+
+/* Profile creation cards use the darker pink of the pink chat texts. */
+.scene-layer[data-scene="intro"] .scene-card {
+  background: #ea999d;
+}
+
+.scene-layer[data-scene="intro"] .scene-input,
+.scene-layer[data-scene="intro"] .scene-input.is-locked:disabled,
+.scene-layer[data-scene="intro"] .scene-button--secondary,
+.scene-layer[data-scene="intro"] .scene-choice,
+.scene-layer[data-scene="intro"] .scene-picture,
+.scene-layer[data-scene="intro"] .scene-picture-frame {
+  background-color: #ffcdcd;
+}
+
+.scene-layer[data-scene="intro"] .scene-choice.is-selected {
+  background: #ffcdcd;
+  border-color: #ff2b5c;
+  color: #1a1a1a;
+  box-shadow: inset 0 0 0 1px #ff2b5c;
+}
+
 .scene {
   flex: 1;
   display: flex;
@@ -246,6 +273,25 @@ body {
 .scene-button--secondary {
   background: var(--surface, #fff);
   color: #1a1a1a;
+}
+
+/* Intro cutscene image sequence: full-screen frames, click/tap to advance. */
+.scene-cutscene {
+  padding: 0;
+  min-height: 100dvh;
+  background: #ffcdcd;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scene-cutscene-frame {
+  display: block;
+  width: 100%;
+  height: 100dvh;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 /* Logo / welcome screen */

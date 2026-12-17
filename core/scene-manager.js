@@ -271,7 +271,7 @@ function handlePopState() {
   // dropping out of the intro. Final screen is a point of no return.
   if (active && active.name === "intro" && !state.introDone) {
     const page = state.introProfile && state.introProfile.introPage;
-    const order = ["cutscene", "logo", "basics", "favorites", "pictures"];
+    const order = ["cutscene", "basics", "favorites", "pictures"];
     const idx = order.indexOf(page);
     if (idx > 0) {
       updateSceneState({ introProfile: { introPage: order[idx - 1] } });

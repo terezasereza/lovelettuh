@@ -4,12 +4,23 @@ export const introContent = {
   appName: "wanna (find) love",
   tagline: "Everyone can find their love here!!",
 
-  // Screen A: placeholder cutscene text, shown as a short sequence.
-  cutsceneLines: [
-    "Alice walks into the bar in a nice dress and sits down at the bar table.",
-    "She looks around and sees a lot of couples. She sighs.",
-    "Then she notices a QR code near the bar. It says: \"wanna (find) love?\" She scans it.",
-  ],
+  // Screen A: intro cutscene frames, played in filename order.
+  cutscene: {
+    // How long each frame stays on screen before advancing (milliseconds).
+    frameDurationMs: 2000,
+    frames: [
+      "assets/intro-cutscene/intro-f1.png",
+      "assets/intro-cutscene/intro-f2.png",
+      "assets/intro-cutscene/intro-f3.png",
+      "assets/intro-cutscene/intro-f4.png",
+      "assets/intro-cutscene/intro-f5.png",
+      "assets/intro-cutscene/intro-f6.png",
+      "assets/intro-cutscene/intro-f7.png",
+      "assets/intro-cutscene/intro-f8.png",
+      "assets/intro-cutscene/intro-f9.png",
+      "assets/intro-cutscene/intro-f10.png",
+    ],
+  },
 
   // Screen C
   name: {

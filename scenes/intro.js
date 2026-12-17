@@ -10,68 +10,82 @@ function el(tag, className, text) {
   return node;
 }
 
-function renderCutscene({ layer, state, updateState, render }) {
-  const wrap = el("div", "scene scene-intro");
-  const card = el("div", "scene-card");
+function renderCutscene({ layer, updateState, render }) {
+  const { frames } = introContent.cutscene;
+  const configuredMs = Number(introContent.cutscene.frameDurationMs);
+  const frameDurationMs = Number.isFinite(configuredMs) && configuredMs > 0 ? configuredMs : 2000;
 
-  const eyebrow = el("p", "scene-eyebrow", introContent.appName);
-  const heading = el("h2", "scene-heading", "Alice");
-  const textWrap = el("div", "scene-text-sequence");
+  const wrap = el("div", "scene scene-cutscene");
+  wrap.setAttribute("role", "button");
+  wrap.setAttribute("tabindex", "0");
+  wrap.setAttribute("aria-label", "Intro cutscene. Click to continue.");
 
-  const lines = introContent.cutsceneLines;
-  let revealed = 0;
-  const lineEls = lines.map((line) => {
-    const p = el("p", "scene-text scene-text--reveal", line);
-    p.hidden = true;
-    textWrap.append(p);
-    return p;
-  });
-
-  const actions = el("div", "scene-actions");
-  const hint = el("p", "scene-hint", "Tap to continue");
-  const continueBtn = el("button", "scene-button scene-button--primary", "Continue");
-  continueBtn.type = "button";
-  continueBtn.hidden = true;
-
-  actions.append(hint, continueBtn);
-  card.append(eyebrow, heading, textWrap, actions);
-  wrap.append(card);
+  const img = document.createElement("img");
+  img.className = "scene-cutscene-frame";
+  img.draggable = false;
+  img.decoding = "async";
+  wrap.append(img);
   layer.append(wrap);
 
-  let timer = null;
-  function revealNext() {
-    if (revealed >= lines.length) return;
-    lineEls[revealed].hidden = false;
-    revealed += 1;
-    const done = revealed >= lines.length;
-    hint.hidden = done;
-    continueBtn.hidden = !done;
-    if (!done) {
-      clearTimeout(timer);
-      timer = setTimeout(revealNext, 1400);
-    }
-  }
-  function onAdvance(event) {
-    if (event.target.closest(".scene-button")) return;
-    if (revealed >= lines.length) return;
-    clearTimeout(timer);
-    revealNext();
-  }
-  revealNext();
-  wrap.addEventListener("click", onAdvance);
-  wrap.addEventListener("keydown", (event) => {
-    if ((event.key === "Enter" || event.key === " ") && revealed < lines.length) {
-      event.preventDefault();
-      clearTimeout(timer);
-      revealNext();
-    }
-  });
-  continueBtn.addEventListener("click", () => {
-    updateState({ introProfile: { introPage: "logo" } });
-    render();
+  // Preload so advancing never flashes an empty frame.
+  frames.forEach((src) => {
+    const preload = new Image();
+    preload.src = src;
   });
 
-  return { leave() { clearTimeout(timer); wrap.removeEventListener("click", onAdvance); } };
+  let index = 0;
+  let timer = null;
+  let finished = false;
+
+  function showFrame() {
+    img.src = frames[index];
+    img.alt = `Intro cutscene frame ${index + 1} of ${frames.length}`;
+  }
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    updateState({ introProfile: { introPage: "basics" } });
+    render();
+  }
+
+  function scheduleNext() {
+    clearTimeout(timer);
+    timer = setTimeout(advance, frameDurationMs);
+  }
+
+  function advance() {
+    if (finished) return;
+    if (index >= frames.length - 1) {
+      finish();
+      return;
+    }
+    index += 1;
+    showFrame();
+    scheduleNext();
+  }
+
+  function onKeyDown(event) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      advance();
+    }
+  }
+
+  showFrame();
+  scheduleNext();
+  wrap.addEventListener("click", advance);
+  wrap.addEventListener("keydown", onKeyDown);
+
+  return {
+    leave() {
+      finished = true;
+      clearTimeout(timer);
+      wrap.removeEventListener("click", advance);
+      wrap.removeEventListener("keydown", onKeyDown);
+    },
+  };
 }
 
 function renderLogo({ layer, updateState, render }) {
@@ -446,7 +460,7 @@ function renderProfilePage({ layer, state, updateState, render }) {
     nextDisabled: initialNextDisabled,
     onBack() {
       if (safeIndex === 0) {
-        updateState({ introProfile: { introPage: "logo" } });
+        updateState({ introProfile: { introPage: "cutscene" } });
       } else {
         updateState({ introProfile: { introPage: PAGES[safeIndex - 1] } });
       }
