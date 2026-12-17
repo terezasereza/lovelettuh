@@ -80,7 +80,8 @@
   text-transform: uppercase;
 }
 
-/* Small Tinder-style progress segments at the top of the photos. */
+/* Pixel-art progress segments at the top of the photos: hard square blocks
+   in the same pink as the profile-creation Next button. */
 .photo-carousel-indicator {
   position: absolute;
   top: 12px;
@@ -89,19 +90,19 @@
   display: flex;
   gap: 4px;
   pointer-events: none;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
 }
 
 .photo-carousel-segment {
   flex: 1 1 0;
-  height: 3px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 35%);
+  height: 8px;
+  border: 0;
+  border-radius: 0;
+  background: rgb(255 255 255 / 55%);
   transition: background-color 150ms ease;
 }
 
 .photo-carousel-segment.is-current {
-  background: #fff;
+  background: #ff2b5c;
 }
 
 /* Desktop affordance: clicking the left/right edge changes photo. The click
