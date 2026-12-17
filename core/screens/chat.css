@@ -79,6 +79,8 @@
   margin: 0;
   padding: 16px 12px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   list-style: none;
   background: var(--chat-bg);
   -webkit-overflow-scrolling: touch;

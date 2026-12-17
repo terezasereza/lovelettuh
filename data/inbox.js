@@ -15,12 +15,12 @@ export const inboxFlow = {
     .filter((conversation) => !specialIds.has(conversation.id))
     .map((conversation) => conversation.id),
 
-  tomDelayMs: 4000,
+  tomDelayMs: 1500,
   // After closing Tom's chat, the second man appears after this short beat.
-  secondManDelayMs: 100,
+  secondManDelayMs: 750,
   // After closing the second man's chat, the rest arrive automatically and
   // faster each time: delay = start * speedup^step (clamped to the minimum).
-  manCascadeStartMs: 900,
+  manCascadeStartMs: 1000,
   manCascadeSpeedup: 0.78,
   manCascadeMinMs: 200,
   // Shake lead time after the last message arrives before the flood is due.
