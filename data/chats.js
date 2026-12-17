@@ -72,47 +72,113 @@ export const conversations = [
   {
     id: "becky-chat",
     withUserId: "becky",
+    // {favoriteMovie} is replaced with the movie picked during profile creation.
     script: {
-      start: "b1",
+      start: "becky-start",
       nodes: {
-        b1: {
+        "becky-start": {
           messages: [
-            { senderId: "becky", text: "hey girl!! are you free this weekend?" },
+            { senderId: "becky", text: "hi im Becky!" },
+            { senderId: "becky", text: "I also like {favoriteMovie}! Haha :D" },
           ],
           choices: [
-            { id: "b1-a", text: "maybe, what's up?", next: "b2" },
-            { id: "b1-b", text: "i think so!", next: "b2" },
+            {
+              id: "becky-start-a",
+              text: "Oh, I just didn't know what to choose really.",
+              next: "becky-up-to",
+            },
+            {
+              id: "becky-start-b",
+              text: "It's the greatest movie of all times.",
+              next: "becky-up-to",
+            },
           ],
         },
-        b2: {
+        "becky-up-to": {
           messages: [
-            { senderId: "becky", text: "we should go out, just us two" },
-            { senderId: "becky", text: "i think you are very cute" },
+            { senderId: "becky", text: "haha, sweet." },
+            { senderId: "becky", text: "what are you up to?" },
           ],
           choices: [
-            { id: "b2-a", text: "oh, i think youre very cute as well!!;)", next: "b3" },
-            { id: "b2-b", text: "yes please, i need that", next: "b3" },
+            {
+              id: "becky-up-to-a",
+              text: "I'm just sitting at some bar… I just had a horrible date. I'm free now though :)",
+              next: "becky-branch-date",
+            },
+            {
+              id: "becky-up-to-b",
+              text: "Just sitting at some bar. Alone.",
+              next: "becky-branch-alone",
+            },
+            {
+              id: "becky-up-to-c",
+              text: "Trying to forget my previous date with a big glass of wine.",
+              next: "becky-branch-wine",
+            },
           ],
         },
-        b3: {
+        "becky-branch-date": {
           messages: [
-            { senderId: "becky", text: "okay so Saturday night?" },
+            { senderId: "becky", text: "oh wow! Glad you're available again ;)" },
+            { senderId: "becky", text: "D'you wanna meet some time tonight?" },
           ],
           choices: [
-            { id: "b3-a", text: "Saturday works", next: "b4" },
-            { id: "b3-b", text: "can we do Sunday?", next: "b4" },
+            { id: "becky-date-a", text: "Sure! Where at?", next: "becky-plan" },
+            {
+              id: "becky-date-b",
+              text: "That's spontaneous but I don't mind.",
+              next: "becky-plan",
+            },
+            { id: "becky-date-c", text: "ok", next: "becky-plan" },
           ],
         },
-        b4: {
+        "becky-branch-alone": {
           messages: [
+            { senderId: "becky", text: "hey i like places with good atmosphere!" },
+            { senderId: "becky", text: "D'you wanna meet some time tonight?" },
+          ],
+          choices: [
+            { id: "becky-alone-a", text: "Sure! Where at?", next: "becky-plan" },
+            {
+              id: "becky-alone-b",
+              text: "That's spontaneous but I don't mind.",
+              next: "becky-plan",
+            },
+            { id: "becky-alone-c", text: "ok", next: "becky-plan" },
+          ],
+        },
+        "becky-branch-wine": {
+          messages: [
+            { senderId: "becky", text: "oh whoa, I'm all ears haha" },
+            { senderId: "becky", text: "D'you wanna meet some time tonight?" },
+          ],
+          choices: [
+            { id: "becky-wine-a", text: "Sure! Where at?", next: "becky-plan" },
+            {
+              id: "becky-wine-b",
+              text: "That's spontaneous but I don't mind.",
+              next: "becky-plan",
+            },
+            { id: "becky-wine-c", text: "ok", next: "becky-plan" },
+          ],
+        },
+        "becky-plan": {
+          messages: [
+            { senderId: "becky", text: "Awesome!" },
+            { senderId: "becky", text: "I have one place in mind, let me find the address" },
+            {
+              senderId: "becky",
+              text: "Soo, this place is a nice queer bar that I love, they serve cocktails and have good music!",
+            },
+            { senderId: "becky", text: "I'm sitting there actually" },
             {
               senderId: "becky",
               id: "becky-date",
               key: "becky-date",
-              text: "perfect. Saturday, 7pm, Cafe Kalff <3",
+              text: "it's Oudegracht 47, caffe Kalff",
             },
           ],
-          // This node triggers Flood 2 (shatter happens in Stage 6).
+          // This node triggers Flood 2 (the date message shatters).
           event: "flood2",
         },
       },

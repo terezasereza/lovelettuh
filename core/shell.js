@@ -66,6 +66,15 @@ function resolveStoryFromIntro(base) {
   return { ...base, users: { ...base.users, alice } };
 }
 
+// Text variables available inside chat scripts (e.g. Becky's {favoriteMovie}).
+// Falls back to the first movie option if the intro was skipped (dev/testing).
+function favoriteMovieLabel() {
+  const sceneState = getSceneState();
+  const profile = sceneState && sceneState.introProfile ? sceneState.introProfile : null;
+  const movie = introContent.movie.options.find((option) => option.id === (profile && profile.movie));
+  return movie ? movie.label : introContent.movie.options[0].label;
+}
+
 const story = resolveStoryFromIntro(baseStory);
 
 function cleanMessages(list) {
@@ -411,6 +420,7 @@ function openConversation(conversationId, { pushHistory = true } = {}) {
       conversation,
       currentUserId: story.currentUserId,
       savedState: state.chatProgress[conversation.id],
+      variables: { favoriteMovie: favoriteMovieLabel() },
     });
 
     if (engine) {

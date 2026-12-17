@@ -106,19 +106,33 @@ export function createChatView({
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
+  // Typing time for incoming messages: longer messages take longer to "type",
+  // with a minimum so short replies still read as a typed response and a
+  // maximum so long paragraphs don't stall the chat.
+  const typingBaseMs = 400;
+  const typingPerCharMs = 45;
+  const typingMinMs = 700;
+  const typingMaxMs = 3500;
+
+  function typingDelayForText(text) {
+    const length = typeof text === "string" ? text.length : 0;
+    const delay = typingBaseMs + length * typingPerCharMs;
+    return Math.min(typingMaxMs, Math.max(typingMinMs, delay));
+  }
+
   async function appendMessagesAnimated(list) {
     // Show the player's own message immediately, then reveal the other
-    // person's messages one by one with a short typing delay.
+    // person's messages one by one after a length-based typing indicator.
     for (const message of list) {
       const isMine = message.senderId === currentUserId;
       if (!isMine) {
         const typing = document.createElement("li");
         typing.className = "chat-message chat-message--theirs chat-typing";
         const typingType = message.senderId === "becky" ? "becky" : "man";
-        typing.innerHTML = `<p class="chat-bubble chat-bubble--${typingType} chat-typing-bubble">...</p>`;
+        typing.innerHTML = `<p class="chat-bubble chat-bubble--${typingType} chat-typing-bubble"><span class="chat-typing-dot">.</span><span class="chat-typing-dot">.</span><span class="chat-typing-dot">.</span></p>`;
         history.append(typing);
         scrollToBottom();
-        await wait(700);
+        await wait(typingDelayForText(message.text));
         typing.remove();
       }
       history.append(createMessageElement(message));
